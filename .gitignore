@@ -1,0 +1,7 @@
+# File rác Windows tạo khi tải file về
+*:Zone.Identifier
+# Python cache của _sheet-generator
+__pycache__/
+*.pyc
+# File tạm của Office khi đang mở xlsx
+~$*
