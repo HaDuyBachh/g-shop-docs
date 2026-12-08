@@ -11,18 +11,18 @@ Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 | Nhóm (xlsx) | Trạng thái | Đã có | Chặn bởi |
 |---|---|---|---|
 | Nền tảng: đăng nhập, phiên, vai trò | Một phần | Đăng nhập, khóa khi sai nhiều lần, phiên phía server, đăng xuất mọi nơi, menu theo vai trò | — |
-| Cấu trúc DB | Một phần | Migration 0001–0007: đủ bảng cho người dùng, Team, member, lượt bán, kết toán, nhật ký, email | — |
-| 3.1 Quản lý Team | Một phần | Thêm, sửa, tạm dừng, ngừng dùng, token mã hóa, email miễn trừ, danh sách thành viên | Adapter ChatGPT, ghi nhật ký |
-| **Adapter ChatGPT** (nền cho 1, 2, 3, 7) | Chưa | Server giả `chatgpt-fake` để test | — |
-| **Ghi nhật ký** (`audit_log`, nền cho mọi thao tác) | Chưa | Bảng `audit_log` có hash chain và trigger chặn sửa | — |
-| 1 Mời thành viên | Chưa | Trang giữ chỗ | Adapter, nhật ký |
-| 2 Quản lý member | Chưa (2.1 một phần trong trang Team) | Nhãn trạng thái, bộ lọc, xuất CSV ở trang Team | Adapter, nhật ký |
-| 3.2 Đối chiếu, 3.3 Proxy | Chưa | Giao diện đối chiếu (nút tắt) | Adapter, TOTP |
-| 4 Seller, chuyển quyền | Chưa | Tạo tài khoản bằng lệnh `user:create` | Nhật ký |
+| Cấu trúc DB | Một phần | Migration 0001–0008: đủ bảng cho người dùng, Team, member, lượt bán, kết toán, nhật ký, email, job ChatGPT | — |
+| 3.1 Quản lý Team | Một phần | Thêm, sửa, tạm dừng, ngừng dùng, token mã hóa, email miễn trừ, danh sách thành viên; có ghi nhật ký | — |
+| **Adapter ChatGPT** (nền cho 1, 2, 3, 7) | Xong (chưa nối vào app) | `backend/src/shared/chatgpt/`: transport, quét đủ trang, hàng chờ theo Team, khóa, lệnh mời / gỡ / hủy invite / tra email có kiểm tra lại sau timeout; job chạy nền (`chatgpt_jobs`, module `jobs`). Test cả với `chatgpt-fake` | — |
+| **Ghi nhật ký** (`audit_log`, nền cho mọi thao tác) | Xong (phần ghi) | `shared/audit`: `record`, `begin`/`step`/`finish`, ghi bù khi DB lỗi, che bí mật; hash chain do trigger DB (migration 0009); `access_log` cho mọi request; dòng `PERMISSION_DENIED`; module teams đã ghi đủ | — |
+| 1 Mời thành viên | Chưa | Trang giữ chỗ | — |
+| 2 Quản lý member | Chưa (2.1 một phần trong trang Team) | Nhãn trạng thái, bộ lọc, xuất CSV ở trang Team | — |
+| 3.2 Đối chiếu, 3.3 Proxy | Chưa | Giao diện đối chiếu (nút tắt) | TOTP (3.3) |
+| 4 Seller, chuyển quyền | Chưa | Tạo tài khoản bằng lệnh `user:create` | — |
 | 5 Kết toán | Chưa | Bảng `sales`, `sale_adjustments`, `settlement_periods`, `settlement_period_items` | Mời (để có lượt) |
 | 6 Email nhắc hạn | Chưa | Bảng `email_*` | Kết nối Gmail |
-| 7 Dọn tự động | Chưa | — | Adapter, nhật ký |
-| 8 Nhật ký | Chưa (8.2 một phần) | `login_events` ghi đăng nhập đúng/sai | — |
+| 7 Dọn tự động | Chưa | — | — |
+| 8 Nhật ký | Một phần | 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. Chưa: trang xem / lọc / xuất (8.4), gửi hash ra ngoài hằng ngày, báo Owner | — |
 | 9 Sao lưu | Chưa | — | Server mới |
 | 10 Phân quyền | Một phần | Kiểm tra vai trò ở backend cho route Team; menu theo vai trò | Từng module |
 
@@ -32,15 +32,64 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 
 1. **Adapter ChatGPT** trong backend (mục 4.1). Test bằng `chatgpt-fake`.
 2. **Ghi nhật ký thao tác** (mục 4.2): hàm dùng chung, ghi "đang làm" trước khi gọi ChatGPT. Bổ sung luôn nhật ký cho các thao tác Team đã có.
-3. **Kiểm tra email này, Kiểm tra khách đã vào Team chưa, Đối chiếu** (2.6, 3.2): chỉ đọc ChatGPT, ít rủi ro, cập nhật `seat_state`.
-4. **Mời, Mua lại, Tra cứu email** (1.1–1.3): tạo lượt `sales` đầu tiên.
-5. **Gia hạn, Gỡ, Mời lại, Đổi email** (2.3–2.5), trang Khách hàng.
-6. **Dọn tự động** (7.1) và bảng `stranger_sightings` (8.3).
+3. **Cụm 1: Kiểm tra, đối chiếu, dọn tự động** (2.6, 3.2, 7.1, 8.3). Xem mục 2.1.
+4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1.
+5. *(gộp vào cụm 2)*
+6. *(gộp vào cụm 1)*
 7. **Kết toán** (5.1–5.4).
 8. **Seller, chuyển quyền, yêu cầu duyệt** (4.1, 4.2).
 9. **Tài khoản: TOTP, đổi mật khẩu**, phiên đăng nhập (8.2). Có thể làm sớm hơn, nhưng phải xong trước Proxy (3.3) vì đổi proxy cần mã TOTP.
 10. **Email nhắc hạn** (6.1), **Nhật ký: xem và truy vết** (8.4), **Tổng quan** (cảnh báo).
 11. **Sao lưu** (9.1), triển khai (sheet 12), nghiệm thu (sheet 11).
+
+### 2.1 Hai cụm tiếp theo (chốt 2026-12-08)
+
+Đã đối chiếu với xlsx sheet 1, 2, 3, 7, 8 và code hệ thống cũ (`SourceGPT/src/server.js`).
+
+**Cụm 1: Kiểm tra, đối chiếu, dọn tự động** (làm trước)
+
+| Mục xlsx | Nội dung |
+|---|---|
+| Nợ của adapter | Tạo client và job runner trong `main.ts`, gọi `recover()` lúc khởi động, route xem job lọc theo vai trò, khóa chống chạy 2 process (mục 4.1) |
+| 2.6 #1–6 | Kiểm tra email này, Kiểm tra khách đã vào Team chưa; cập nhật `seat_state`, `seat_checked_at`, `chatgpt_member_id` |
+| 3.2 #1–4 | Đối chiếu ChatGPT với DB (bật nút đang tắt), chỉ Owner và Admin |
+| 7.1 #1–15 | Dọn tự động **gỡ thật**, đủ cả "Chạy ngay" và chế độ "chỉ báo, không gỡ người lạ" |
+| 8.3 #1–8 | Bảng `stranger_sightings` (migration mới), gồm cả lời mời lạ |
+| 3.1 #13 | Số chỗ: lần quét gần nhất thấy nhiều hơn thì lấy số lớn hơn và cảnh báo |
+| 3.3 #8 | Chỉ trạng thái proxy "Bị chặn" và dọn tự động dừng 6 giờ; nút đổi proxy vẫn chờ TOTP |
+
+Spec cần nên làm luôn trong cụm 1:
+- **Cài đặt** (Owner/Admin): chu kỳ dọn tự động, bật/tắt, chế độ chỉ báo, giới hạn kiểm tra 5 phút.
+- **Cảnh báo trên web** cho Owner: leo quyền (7.1 #3), gỡ leo quyền thất bại (#4), Gmail owner mất quyền (#5), bị chặn (#12), người lạ (8.3 #1). Email cảnh báo chờ kết nối Gmail.
+- **Tự tạm dừng Team** khi 7.1 #4 hoặc #5.
+
+**Cụm 2: Quản lý khách**
+
+| Mục xlsx | Nội dung |
+|---|---|
+| 1.1 #1–14 | Mời thành viên |
+| 1.2 #1–4 | Tra cứu email trước khi mời (chỉ đọc DB) |
+| 1.3 #1–7 | Mua lại |
+| 2.1 phần còn lại | #2 mốc sắp hết hạn chỉnh được, #7 hai danh sách dưới trang Mời, #8 quyền xuất Excel cho Seller |
+| 2.2 #1–5 | COPY EMAIL, COPY NỘI DUNG, mẫu nội dung trong Cài đặt |
+| 2.3 #1–12 | Gia hạn |
+| 2.4 #1–15 | Đổi email |
+| 2.5 #1–11 | Gỡ, Mời lại, ngày bảo lưu, lịch sử `member_stints` |
+
+Cụm 2 kéo theo: **yêu cầu chuyển quyền quản lý** (4.2, cần cho 1.1 #4 #6, 1.2 #3 #4, 1.3 #7, 2.3 #8) và yêu cầu đổi email vượt số lần (2.4 #12), ít nhất phần gửi và Owner duyệt; quyền bán tạm thời của Admin (1.1 #13); chỗ gọi hủy email nhắc hạn (2.3 #9) để nối khi có 6.1.
+
+**Quyết định của chủ dự án (2026-12-08):**
+
+1. **Bỏ trạng thái "Đang xác nhận"** (khác xlsx 1.1 #9, 7.1 #10). Mời được thì coi như khách đã vào; khách chưa nhận lời mời thì tự xin mời lại. Mời timeout: adapter đọc lại ChatGPT. Thấy email thì thành công; không thấy thì thất bại, không lưu gì; **đọc lại cũng lỗi thì vẫn lưu member như đã mời và tính lượt**, để dọn tự động không coi là người lạ. Không cần cột hay trạng thái mới.
+2. **Dọn tự động quét cả thành viên lẫn lời mời** (khác `06` §6 mục 6 và code cũ, vốn chỉ đọc `/users`). Quy tắc:
+   - Không có trong DB → gỡ nếu đã vào Team, hủy lời mời nếu mới được mời, ghi `stranger_sightings` (8.3 #1–6).
+   - Khách còn hạn → không đụng.
+   - Khách hết hạn → đang trong Team thì gỡ; còn lời mời thì hủy (xlsx 7.1 #8); không còn ở đâu thì chỉ cập nhật "Đã gỡ".
+   - Gmail owner và email miễn trừ → không bao giờ đụng.
+   - Quét thiếu trang thành viên **hoặc** lời mời thì bỏ cả lượt.
+   - Ngay trước mỗi lần gỡ / hủy: đọc lại DB trong khóa (Team, email). Lệnh mời giữ khóa tới khi ghi xong member, nên dọn tự động không hủy nhầm lời mời vừa gửi.
+3. **Hệ thống cũ hủy lời mời theo `invite_id` ở đâu:** chỉ khi người bán bấm Gỡ mà khách chưa nhận lời mời, và khi đổi email. Dọn tự động cũ không hủy lời mời. (Đóng câu hỏi mở ở mục 4.9.)
+4. **Dọn tự động gỡ thật từ đầu**, không có bản tạm. Local chạy với `chatgpt-fake` và dữ liệu `fake:scenario`. Công tắc trong `app_settings` mặc định **tắt**; trên production chỉ bật khi DB đã có khách thật (sau cụm 2 hoặc sau khi chuyển dữ liệu cũ), nếu không nó sẽ gỡ mọi khách đang trả tiền.
 
 ## 3. Đã làm
 
@@ -67,6 +116,8 @@ Chi tiết và quyết định: `pages/teams.md`.
 
 ### 4.1 Adapter ChatGPT (nền)
 
+> Chi tiết đợt làm adapter, job nền và nhật ký (2026-12-08): `trien-khai/2026-12-08-chatgpt-va-nhat-ky.md`.
+
 Đọc trước: `claude-docs/06-chatgpt-integration.md` (§0, §3, §5, §7, §9 là bắt buộc), `chatgpt-fake/README.md`.
 
 - Đặt trong backend (module riêng hoặc `shared/chatgpt`), một hàm gửi request duy nhất cho mọi lệnh.
@@ -78,7 +129,40 @@ Chi tiết và quyết định: `pages/teams.md`.
 - Timeout hoặc mất kết nối sau lệnh mời/gỡ: không đoán, phải đọc lại danh sách để xác nhận.
 - Luôn đi qua proxy; proxy lỗi thì dừng, không gọi thẳng.
 - **Môi trường (chốt 2026-12-08)**: local dùng `chatgpt-fake`, ChatGPT thật chỉ ở production. Cấu hình `CHATGPT_MODE`, `CHATGPT_BASE_URL`, `CHATGPT_PROXY_URL` đã có và đã được kiểm tra lúc khởi động (`backend/src/shared/config.ts`). Adapter đọc các giá trị này, không tự chọn URL.
-- Cấu hình còn cần thêm: giãn cách, timeout, số lần retry (xem `claude-docs/12-ha-tang-va-deploy.md` §3.4 cho giá trị bản cũ).
+- Cấu hình đã thêm (2026-12-08): `CHATGPT_MIN_INTERVAL_MS`, `CHATGPT_MAX_429_RETRIES`, `CHATGPT_TIMEOUT_MS`, `CHATGPT_DELETE_TIMEOUT_MS`, `CHATGPT_PAGE_MIN/MAX_LIMIT`, `CHATGPT_PAGE_REST_MIN/MAX_MS`, `CHATGPT_CLIENT_BUILD_NUMBER/VERSION`. Giá trị mặc định lấy từ bản cũ (`12-ha-tang` §3.4). Chế độ `real` bắt buộc giãn cách ≥ 250 ms và nghỉ giữa trang ≥ 8 giây.
+
+**Tiến độ:**
+
+| Bước | Nội dung | Trạng thái |
+|---|---|---|
+| 1 | Cấu hình, đọc proxy, `ChatGptError` (phân loại theo §7), transport: header, timeout, retry 429, proxy qua `undici.ProxyAgent`, nhận ra Cloudflare | **Xong** 2026-12-08, có test (kể cả test chứng minh request đi qua proxy), đã chạy thử với `chatgpt-fake` ở chế độ header nghiêm |
+| 2 | Parse (06 §4), quét đủ trang users/invites, `findUsers`; hàng chờ theo Team, khóa (Team, email), khóa giữ chỗ; client gom tất cả (`makeChatGpt`); bảng `chatgpt_jobs` (migration 0008) và module `jobs` | **Xong** 2026-12-08, có test; đã chạy thử job quét Team giả 01 với DB local và `chatgpt-fake` (header nghiêm, hẹn lỗi `short_page`) |
+| 3 | Lệnh mời, gỡ user, hủy invite với kết quả có kiểu; kiểm tra lại sau timeout; test với `/__fake/faults` | **Xong** 2026-12-08: `operations.ts`, test đơn vị và `chatgpt-fake.test.ts` (14 kịch bản với server giả, chạy khi đặt `CHATGPT_FAKE_URL`) |
+
+Quyết định khi làm bước 1 (2026-12-08):
+- Adapter ở `backend/src/shared/chatgpt/`, không ghi DB. Có lỗi Cloudflare thì gọi hook `onBlocked` để nơi khác tạm dừng dọn tự động.
+- Lệnh mời ghi cứng `role: standard-user` trong transport; không có tham số role.
+- Proxy đọc lại ở mỗi request (để 3.3 đổi proxy không cần restart). Proxy sai định dạng hoặc thiếu khi bắt buộc thì không gọi, không bao giờ gọi thẳng.
+- `Retry-After` dài hơn 60 giây thì không chờ, trả lỗi `rate_limited` kèm `retryAfterMs`.
+- Response 2xx không phải JSON là `malformed`, không coi là rỗng.
+
+Quyết định khi làm bước 2 (2026-12-08):
+- **Job chạy nền lưu trong bảng `chatgpt_jobs`** (chủ dự án chốt). Mỗi (Team, loại, `dedupe_key`) chỉ một job đang chạy, bấm lặp nhận lại job cũ. Khởi động lại thì job dở thành `interrupted`.
+- Dọn tự động chạy cùng process với API, dùng chung hàng chờ và khóa trong RAM. Chỉ chạy **một** process backend.
+- Quét chặt hơn 06 §5.1: `total` đổi giữa các trang, cùng id xuất hiện 2 lần, hay số dòng khác `total` đều là lỗi `incomplete`. Trang ngắn giữa chừng thì hỏi tiếp từ chỗ dừng.
+- Nghỉ giữa các trang nằm ngoài hàng chờ: thao tác bấm tay chen được vào giữa 2 trang của một lượt quét.
+- Adapter không ghi DB. Đồng bộ `chatgpt_member_id` làm qua `onPage` ở module members.
+
+Quyết định khi làm bước 3 (2026-12-08):
+- **Gỡ không dùng `chatgpt_member_id` đã lưu.** Khác 06 §6.4: trước khi gỡ luôn tra lại email (quét invites rồi users), để biết quyền hiện tại (không gỡ owner/admin) và không xóa nhầm bằng id cũ. Dọn tự động truyền user vừa quét (`seen`) nên không quét lại. `chatgpt_member_id` vẫn lưu để hiển thị và đối chiếu.
+- Tra email quét **invites trước, users sau**: lời mời được chấp nhận giữa 2 lần đọc sẽ hiện "Đã vào", không bao giờ thành "Không có".
+- Timeout, mất kết nối và **cả 5xx** sau lệnh ghi đều đọc lại rồi mới kết luận. Lệnh mời không bao giờ gửi lại tự động; lệnh gỡ chỉ gửi lại sau khi đọc lại vẫn thấy người đó (tối đa 2 vòng).
+- 404 khi gỡ mà đọc lại không thấy: kết quả `absent` (người đó đã tự rời hoặc lời mời hết hạn), không ghi là "do mình gỡ".
+- Response 2xx của lệnh mời không nhắc tới email: không tin, đọc lại.
+- Gmail owner và email miễn trừ do nơi gọi chặn; adapter chỉ tự chặn quyền owner/admin trên ChatGPT.
+- Ghi chú `chatgpt-fake`: hẹn `drop` không kèm preset thì luôn thay đổi dữ liệu, bỏ qua `applyChange: false` (`src/chatgpt/routes.ts` dòng 110). Muốn "mất kết nối mà chưa làm" thì kèm một preset.
+
+Việc nợ khi tính năng đầu tiên dùng adapter: tạo client và job runner trong `main.ts`, gọi `recover()` lúc khởi động; route xem job có lọc theo vai trò; dọn job cũ (chưa có hạn giữ); nên thêm khóa `pg_try_advisory_lock` lúc khởi động để chặn chạy 2 process.
 - Test bằng control API `/__fake/faults` của server giả: 429 giữa lượt quét, trang thiếu, timeout nhưng thật ra đã làm, 503 gỡ dở, token chết, Cloudflare.
 
 ### 4.2 Ghi nhật ký thao tác (xlsx 8.1, 8.5)
@@ -89,7 +173,18 @@ Chi tiết và quyết định: `pages/teams.md`.
 - Thao tác nhiều bước hoặc hàng loạt: một mã thao tác, một dòng tổng, các dòng con.
 - Không bao giờ ghi giá trị token, mật khẩu proxy, mã Gmail: chỉ ghi "đã thay đổi".
 - Tách 2 loại (sheet 12 #7): `access_log` cho xem/tra cứu (không hash chain), `audit_log` cho thao tác có thay đổi.
-- Việc còn nợ ở module teams: ghi nhật ký cho thêm, sửa, đổi Gmail owner, tạm dừng, ngừng dùng, email miễn trừ.
+
+**Trạng thái (2026-12-08): phần ghi xong.** Cách dùng: `backend/README.md` mục "Nhật ký", quy tắc: `.standards/backend.md` §6.
+
+Quyết định:
+- **Hash chain do trigger trong DB tính** (migration 0009), app không tính. Thứ tự nối là cột `chain_seq` gán trong khóa, không phải `id`; thiếu `chain_seq` nghĩa là có dòng bị xóa. Xóa các dòng mới nhất chỉ phát hiện được khi so với hash đã gửi ra ngoài (`verify(latest)`).
+- `audit_log` chỉ thêm, nên một thao tác nhiều bước là nhiều dòng chung `operation_id`: dòng `pending` → các dòng con → dòng kết quả, đều trỏ `parent_id` về dòng `pending`.
+- Ghi bù: dòng kết quả không ghi được thì giữ trong bộ nhớ, ghi đầy đủ vào log process, thử lại mỗi 30 giây, theo đúng thứ tự. Trong lúc còn dòng chờ, `begin` không cho bắt đầu thao tác ChatGPT mới.
+- Dòng bị DB từ chối vì dữ liệu sai (ví dụ team id không tồn tại) được ghi lại một lần, chuyển các id vào `metadata.unlinked`, để không kẹt hàng chờ.
+- `access_log` ghi **mọi** request (kể cả chưa đăng nhập), không chỉ các lệnh xem; chi tiết nghiệp vụ nằm ở `audit_log`.
+- Module teams: `TEAM_CREATED`, `TEAM_UPDATED` (cũ → mới, token chỉ ghi `[changed]`), `TEAM_PAUSED`, `TEAM_RESUMED`, `TEAM_RETIRED`, `TEAM_EXEMPTION_ADDED`, `TEAM_EXEMPTION_REMOVED`; thất bại ghi `error` kèm mã lỗi.
+
+Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; hằng ngày gửi `chain_seq` + `hash` mới nhất ra ngoài và chạy `verify`; báo Owner khi còn dòng chờ ghi bù hoặc khi có `denied` (hiện mới có hook `onBacklog`); hạn giữ `access_log`.
 
 ### 4.3 Mời thành viên (xlsx 1.1–1.3, 2.2) — trang `/invite`
 
@@ -99,7 +194,7 @@ Chi tiết và quyết định: `pages/teams.md`.
 - Mời thành công = +1 lượt `sales` loại `new_invite`, tính ngay lúc gửi được lời mời. Người bấm là chủ sở hữu member.
 - Chống trùng: `idempotency_key` của `sales`; bấm 2 lần hay retry chỉ 1 lượt.
 - Không bao giờ vượt `max_slots`; hai người cùng mời vào chỗ cuối thì người sau sang Team khác hoặc nhận "Team đã đầy". Số chỗ = số hệ thống đếm, nhưng lấy số lớn hơn nếu lần quét gần nhất thấy nhiều hơn (3.1 #13).
-- **Chưa chốt:** trạng thái "Đang xác nhận" (1.1 #9) khi mời bị timeout. Migration 0007 đã bỏ `confirming` khỏi `sale_status`; cần cách đánh dấu khác (ví dụ một cột đang xác nhận) để dọn tự động không gỡ email đó.
+- **Đã chốt 2026-12-08:** bỏ "Đang xác nhận" (1.1 #9). Mời timeout mà đọc lại cũng lỗi thì vẫn lưu member như đã mời. Xem mục 2.1, quyết định 1.
 - Quyền sở hữu khách: email từng là khách của người khác (hết hạn hoặc đã gỡ) thì Seller không mời được, kể cả vào Team khác, cho tới khi Owner duyệt chuyển quyền (1.1 #6). Email đang còn hạn ở Seller khác thì vẫn mời được vào Team khác (1.1 #5).
 - Tra cứu email (1.2): chỉ đọc DB, không gọi ChatGPT. Seller chỉ thấy "Email đang có người quản lý", không thấy Team hay tên Seller khác.
 - Mua lại (1.3): khách đã hết hạn; +1 lượt `rebuy`; còn trong Team thì chỉ đổi hạn, đã gỡ thì mời lại (Team cũ hoặc Team khác).
@@ -150,12 +245,12 @@ Chi tiết và quyết định: `pages/teams.md`.
 ### 4.9 Dọn tự động (xlsx 7.1, 8.3)
 
 - Mỗi lượt **một Team**, xoay vòng; chu kỳ 10 phút – 24 giờ, bật/tắt trong DB (`app_settings`), không để công tắc ở `.env`.
-- Thứ tự trong một lượt: quét đủ → gỡ người leo quyền trước → khách hết hạn → người lạ. Quét thiếu thì bỏ cả lượt.
+- Thứ tự trong một lượt: quét đủ thành viên **và lời mời** → gỡ người leo quyền trước → khách hết hạn → người lạ (gỡ hoặc hủy lời mời). Quét thiếu thì bỏ cả lượt. Quy tắc đầy đủ: mục 2.1, quyết định 2.
 - Không bao giờ gỡ Gmail owner chỉ định và email miễn trừ. Gmail owner mất quyền hoặc vắng mặt thì tạm dừng Team, cảnh báo, không gỡ ai.
-- Đọc lại hạn ngay trước khi gỡ. Không gỡ email đang xác nhận. Khách hết hạn chưa nhận lời mời thì hủy invite. Các lần gỡ cách nhau 8–15 giây.
+- Đọc lại DB trong khóa (Team, email) ngay trước khi gỡ hoặc hủy. Khách hết hạn chưa nhận lời mời thì hủy lời mời. Các lần gỡ / hủy cách nhau 8–15 giây.
 - Bị Cloudflare chặn: dừng 6 giờ, cảnh báo. Chế độ "chỉ báo, không gỡ người lạ" (mặc định tắt).
 - Người lạ: bảng `stranger_sightings` (thấy lần đầu, thấy lần cuối, đã gỡ, quay lại). Chỉ lưu email không có trong DB.
-- **Câu hỏi còn mở:** log server cũ cho thấy cleanup có hủy invite theo `invite_id`, trong khi `06` nói không. Đối chiếu code mới trên server trước khi làm.
+- ~~Câu hỏi còn mở về hủy invite theo `invite_id`~~: đã đối chiếu code cũ, xem mục 2.1, quyết định 3.
 
 ### 4.10 Nhật ký: xem, đăng nhập, bảo vệ (xlsx 8.2, 8.4, 8.5) — trang `/logs`, `/history`, `/account`
 
@@ -171,6 +266,7 @@ Chi tiết và quyết định: `pages/teams.md`.
 - Sao lưu toàn bộ DB lúc 3h sáng, nén, mã hóa bằng khóa công khai (Owner giữ khóa giải mã), đẩy lên Google Drive qua Apps Script của Owner (chỉ thêm, không xóa được). Owner bấm "Sao lưu ngay". Kiểm tra dung lượng và mã kiểm tra sau khi tải lên. Quá 2 ngày không có bản thành công thì cảnh báo đỏ.
 - Không có nút khôi phục trên web. Khôi phục xong phải đối chiếu với ChatGPT rồi mới bật dọn tự động.
 - Hạ tầng còn thiếu: Caddy (HTTPS), ufw, 2 tên miền admin/seller, tài khoản dev riêng trên server. Xem `.standards/server.md` và `claude-docs/12-ha-tang-va-deploy.md` §6–8.
+- Chặn gọi API từ ngoài (chỉ nhận đúng tên miền, backend không public, cookie HttpOnly, route mặc định cần đăng nhập, kiểm tra Origin, giới hạn tốc độ): bắt buộc khi deploy web mới. Xem `.standards/server.md` §8 "Chặn gọi API từ ngoài" (ghi 2026-12-08).
 
 ### 4.12 Phân quyền (xlsx 10.1)
 
@@ -191,5 +287,4 @@ Gom cảnh báo từ các module khi chúng có: leo quyền, mất quyền Team
 | Người lạ (7.1, 8.3) | `stranger_sightings` |
 | Yêu cầu duyệt (4.2, 2.4 #12, 5.2 #6) | bảng yêu cầu: loại, người gửi, đối tượng, trạng thái, người duyệt, hạn tự hủy |
 | Proxy (3.3) | chỗ lưu proxy đã mã hóa và trạng thái (có thể trong `app_settings`) |
-| Đang xác nhận khi mời timeout (1.1 #9) | cách đánh dấu, chưa chốt (mục 4.3) |
-| Người lạ có lời mời không do hệ thống tạo (8.3 #5) | gộp vào `stranger_sightings` hoặc bảng riêng |
+| Người lạ có lời mời không do hệ thống tạo (8.3 #5) | gộp vào `stranger_sightings` (có cột phân biệt thành viên / lời mời) |
