@@ -1,8 +1,12 @@
 # zz_bach_docs
 
-Tài liệu quan trọng của hệ thống GPT Shop. Repo git chỉ dùng ở local.
+Tài liệu của hệ thống GPT Shop. Repo riêng tư trên GitHub (`g-shop-docs`).
 
-| Thư mục | Nội dung |
+| Đường dẫn | Nội dung |
 |---|---|
-| `zz_bach_design_base/` | Kiến trúc frontend, backend và mẫu UI |
-| `zz_claude-docs/` | Tài liệu hệ thống cũ (tổng quan, data model, API, flow, vận hành), kế hoạch viết lại, danh sách tính năng |
+| `tinh-nang.md` | Tính năng đã làm, chưa làm, thứ tự làm, quyết định còn mở. Cập nhật mỗi khi xong một phần |
+| `claude-docs/` | Đặc tả: `Danh-sach-tinh-nang.xlsx` (bản chốt với khách), `11-yeu-cau-moi.md`, tài liệu hệ thống cũ (`01`–`10`), hạ tầng (`12`). Bản đồ: `claude-docs/README.md` |
+| `pages/` | Mỗi trang của web một file (`teams.md`, `invite.md`…): ai dùng, đặc tả liên quan, quyết định đã chốt, đã có, chưa làm. Code ở `frontend/modules/<trang>/` |
+| `bach_design_base/` | Kiến trúc frontend, backend và mẫu giao diện |
+
+Muốn làm gì thì đọc gì: `../.standards/README.md`.
