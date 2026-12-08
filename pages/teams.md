@@ -16,6 +16,7 @@
   - Một nhãn Tình trạng cho mỗi người, cột Kiểm tra ghi lần cuối kiểm tra trên ChatGPT ("12 phút trước"), quá 1 giờ thì chữ màu cam; rê chuột xem giờ chính xác
   - Lọc: tìm email hoặc người bán; Đã mời / Đã gỡ / Tất cả; nút nhãn có số lượng; "Cần xử lý"; ngày hết hạn; ngày thêm; Owner lọc thêm theo người bán và xuất CSV
   - Bộ lọc nằm trên URL, gửi link là người khác thấy đúng danh sách đang lọc
+  - Backend lọc, đếm và trả từng trang 50 dòng (`GET /teams/v1/teams/:teamId/members`), nút Trang trước / Trang sau; gõ tìm kiếm thì chờ 250 ms mới hỏi backend. Xuất Excel lấy đủ mọi dòng đang lọc từ `…/members/export` (chỉ Owner, tối đa 20.000 dòng). Đã thử với 2.020 thành viên: trang Team tải khoảng 0,3 giây, mỗi lần đổi trang hoặc lọc khoảng 0,5 giây
 
 ## Quyết định 2026-12-08: trạng thái thành viên
 
@@ -39,17 +40,27 @@ Màn hình ghép 2 cột thành 1 nhãn, mã `<sale_status>_<kết quả>` (`fro
 
 Khi xem "Tất cả", hai nhãn "Chưa xác minh" có thêm chữ đứng trước: "Mời ·" và "Gỡ ·".
 
-Cập nhật `seat_state`: ngay sau lệnh mời và lệnh gỡ của mình (không chờ lượt quét), sau mỗi lượt quét đầy đủ, và khi bấm "Kiểm tra email này" (chỉ kết luận khi tìm thấy). Chỗ đã dùng = `sale_status = 'invited'` cộng người đã gỡ mà ChatGPT vẫn thấy.
+Cập nhật `seat_state`: ngay sau lệnh mời và lệnh gỡ của mình (không chờ lượt quét), sau mỗi lượt quét đầy đủ, và khi bấm "Kiểm tra email này" (chỉ kết luận khi tìm thấy). Chỗ đã dùng chỉ tính chỗ hợp lệ: khách hệ thống đã mời (`sale_status = 'invited'`) và không ở trạng thái sai quyền. Khách gỡ chưa xong, khách đang leo quyền và người lạ không được tính, vì đó là chỗ không hợp lệ (quyết định của Owner 2026-12-08). Khách "Mất chỗ" vẫn được tính, vì shop còn nợ khách chỗ đó. Số chỗ trống = tối đa trừ số chỗ hợp lệ; ChatGPT có nhiều người hơn thì hiện thêm "ChatGPT: N".
 
 Dữ liệu fake (`npm run fake:import` ở backend) cho mỗi Team đủ 8 nhãn, giờ kiểm tra trộn mới (dưới 1 giờ), cũ (1–3 giờ) và không rõ.
 
+## Đối chiếu ChatGPT và người ngoài hệ thống (cụm 1, 2026-12-08)
+
+Tab **Đối chiếu ChatGPT** (Owner, Admin):
+- **Đối chiếu ngay** (3.2): quét đủ thành viên và lời mời, cập nhật `seat_state` của mọi khách, ghi người lạ. Kết quả chia nhóm: Leo quyền, Người lạ, Hết hạn chưa gỡ, Gỡ chưa xong, Mất chỗ, Chờ chấp nhận. Chỉ gỡ người leo quyền.
+- **Dọn ngay** (7.1 #14): hỏi xác nhận rồi chạy một lượt dọn cho Team này, kể cả khi Team tạm dừng hoặc dọn tự động đang tắt.
+- **Kiểm tra email** (2.6): một email đang ở đâu trên ChatGPT; nếu là khách của Team thì cập nhật luôn nhãn.
+- Job chạy nền; màn hình hỏi lại mỗi 1,5 giây, hiện tiến độ đọc danh sách, xong thì tải lại số liệu của trang.
+- Team tạm dừng: tắt Đối chiếu và Kiểm tra email. Admin bị giới hạn bấm (mặc định 5 phút mỗi Team): hiện lại kết quả lần trước kèm giờ.
+
+Tab **Người ngoài hệ thống** (8.3): đọc `stranger_sightings`, mỗi dòng một nhãn: Đang trong Team / Lời mời còn đó / Gỡ thất bại (đỏ) hoặc Đã gỡ / Đã hủy lời mời / Đã tự rời / Đã thành khách hoặc miễn trừ (xám). Ghi chú: từng có quyền quản trị, số lần quay lại. Phân trang ở backend, 50 dòng một trang (nút Trang trước / Trang sau); người còn trong Team xếp trước, mới nhất trước. Sau mỗi lần đối chiếu hoặc dọn, bảng về trang 1.
+
+Team bị hệ thống tự tạm dừng (gỡ leo quyền thất bại, Gmail owner mất quyền) hiện nhãn đỏ **Tự tạm dừng**; rê chuột xem lý do.
+
 ## Chưa làm
 
-- Nút "Kiểm tra email này" và cập nhật `seat_state` sau mời, gỡ, quét: cần adapter ChatGPT
-- Đối chiếu với ChatGPT, "Kiểm tra khách đã vào Team chưa": đang hiện giao diện, nút tắt. Cần adapter ChatGPT qua proxy
-- Trạng thái proxy và nút Đổi proxy: chuyển sang màn Cài đặt (`frontend/modules/settings`)
-- Người ngoài hệ thống: chưa có migration `stranger_sightings`
-- Ghi nhật ký (`audit_log`) cho thêm, sửa, đổi Gmail owner, tạm dừng, ngừng dùng
+- Cập nhật `seat_state` ngay sau lệnh mời và gỡ của mình: cụm 2
+- Nút Đổi proxy: ở màn Cài đặt, chờ TOTP
 - Gửi email cho Owner khi token còn từ 2 ngày trở xuống
 
 Code: `frontend/modules/teams/` (component, Server Action, gọi API); `frontend/app/(app)/teams/page.tsx` và `frontend/app/(app)/teams/[teamId]/page.tsx` chỉ ghép lại.
