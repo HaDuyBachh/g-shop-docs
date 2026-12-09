@@ -70,6 +70,12 @@ Gồm 3 loại người hệ thống muốn gỡ khỏi Team trên ChatGPT:
 - **Hiện tại:** khách "Mất chỗ" (còn hạn, không còn trên ChatGPT) vẫn được tính là chỗ hợp lệ, vì shop còn nợ khách chỗ đó để mời lại. Khách leo quyền sau khi bị gỡ cũng thành "Mất chỗ", nên được tính lại.
 - **Cần quyết:** khách leo quyền đã bị gỡ có còn được giữ chỗ không, hay coi là vi phạm và thả chỗ luôn?
 
+## 5. Seller đổi email nhiều bất thường (xlsx 2.4 #13)
+
+- **Yêu cầu:** cảnh báo Owner khi một Seller đổi email nhiều bất thường (số lần đổi trong tháng, những chỗ bị đổi nhiều).
+- **Hiện tại:** chưa làm (Owner chốt 2026-12-09: để sau, vì khó định nghĩa thế nào là "bất thường"). Giới hạn 2 lần mỗi chu kỳ hạn và yêu cầu duyệt khi vượt (2.4 #12) vẫn làm ở cụm 2.
+- **Cần quyết khi làm:** ngưỡng "bất thường" (ví dụ N lần đổi trong tháng, hoặc một chỗ bị đổi quá M lần); hiện ở Tổng quan hay chỉ trong nhật ký.
+
 ## 4. Lỗi nhỏ ở giao diện
 
 - **Trang Cài đặt:** chữ "Đã lưu." vẫn còn khi sửa tiếp mà chưa bấm Lưu.

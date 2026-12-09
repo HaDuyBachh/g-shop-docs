@@ -1,6 +1,6 @@
 # Tính năng: cần làm gì, đã làm tới đâu
 
-> Cập nhật 2026-12-08. Làm xong hoặc đổi quyết định thì sửa file này trong cùng đợt.
+> Cập nhật 2026-12-09. Làm xong hoặc đổi quyết định thì sửa file này trong cùng đợt.
 >
 > **Nguồn đặc tả:** `claude-docs/Danh-sach-tinh-nang.xlsx` (gọi tắt **xlsx**, số mục như `2.4 #6` = sheet 2, mục 2.4, dòng STT 6). File này chỉ tóm các quy tắc **phải nhớ khi code** và trạng thái; từng trường hợp chi tiết vẫn đọc trong xlsx. Mâu thuẫn thì: xlsx > `claude-docs/11-yeu-cau-moi.md` > các quyết định ghi trong `pages/<trang>.md` > file này.
 
@@ -11,7 +11,7 @@ Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 | Nhóm (xlsx) | Trạng thái | Đã có | Chặn bởi |
 |---|---|---|---|
 | Nền tảng: đăng nhập, phiên, vai trò | Một phần | Đăng nhập, khóa khi sai nhiều lần, phiên phía server, đăng xuất mọi nơi, menu theo vai trò | — |
-| Cấu trúc DB | Một phần | Migration 0001–0011: đủ bảng cho người dùng, Team, member, lượt bán, kết toán, nhật ký, email, job ChatGPT, người lạ, cảnh báo | — |
+| Cấu trúc DB | Một phần | Migration 0001–0012: đủ bảng cho người dùng, Team, member, lượt bán, kết toán, nhật ký, email, job ChatGPT, người lạ, cảnh báo; 0012: lịch sử khách, quyền theo user, yêu cầu duyệt, thông báo | — |
 | 3.1 Quản lý Team | Một phần | Thêm, sửa, tạm dừng, ngừng dùng, token mã hóa, email miễn trừ, danh sách thành viên; có ghi nhật ký | — |
 | **Adapter ChatGPT** (nền cho 1, 2, 3, 7) | Xong (đã nối vào app ở cụm 1) | `backend/src/shared/chatgpt/`: transport, quét đủ trang, hàng chờ theo Team, khóa, lệnh mời / gỡ / hủy invite / tra email có kiểm tra lại sau timeout; job chạy nền (`chatgpt_jobs`, module `jobs`). Test cả với `chatgpt-fake` | — |
 | **Ghi nhật ký** (`audit_log`, nền cho mọi thao tác) | Xong (phần ghi) | `shared/audit`: `record`, `begin`/`step`/`finish`, ghi bù khi DB lỗi, che bí mật; hash chain do trigger DB (migration 0009); `access_log` cho mọi request; dòng `PERMISSION_DENIED`; module teams đã ghi đủ | — |
@@ -34,7 +34,7 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 1. **Adapter ChatGPT** trong backend (mục 4.1). Test bằng `chatgpt-fake`.
 2. **Ghi nhật ký thao tác** (mục 4.2): hàm dùng chung, ghi "đang làm" trước khi gọi ChatGPT. Bổ sung luôn nhật ký cho các thao tác Team đã có.
 3. **Cụm 1: Kiểm tra, đối chiếu, dọn tự động** (2.6, 3.2, 7.1, 8.3). Xem mục 2.1. **Xong** (2026-12-08), xem mục 3.
-4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1.
+4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. Đợt 1 (nền) **xong** 2026-12-09, xem mục 3.
 5. *(gộp vào cụm 2)*
 6. *(gộp vào cụm 1)*
 7. **Kết toán** (5.1–5.4).
@@ -77,12 +77,18 @@ Spec cần nên làm luôn trong cụm 1:
 | 2.4 #1–15 | Đổi email |
 | 2.5 #1–11 | Gỡ, Mời lại, ngày bảo lưu, lịch sử `member_stints` |
 
+| 2.5 #11, 8.4 #5 | Lịch sử bán hàng (`/history`) |
+| 2.6 #5 | Seller tự kiểm tra khách đã vào Team |
+| 10.1 #2, #15 | Admin chỉ xem ở trang Khách hàng; giới hạn số lần bấm cho Seller/Admin |
+| 4.2 #5, #6, #9 | Thông báo cho Seller; Owner chuyển trực tiếp |
+| 1.1 #13, 2.1 #8 | Trang `/sellers/setting`: bán thử cho Admin, quyền xuất cho Seller |
+
 Cụm 2 kéo theo: **yêu cầu chuyển quyền quản lý** (4.2, cần cho 1.1 #4 #6, 1.2 #3 #4, 1.3 #7, 2.3 #8) và yêu cầu đổi email vượt số lần (2.4 #12), ít nhất phần gửi và Owner duyệt; quyền bán tạm thời của Admin (1.1 #13); chỗ gọi hủy email nhắc hạn (2.3 #9) để nối khi có 6.1.
 
 Việc cụm 1 để lại cho cụm 2:
 
 1. **Cập nhật `seat_state` ngay sau lệnh mời và gỡ của hệ thống** (cũng ghi ở mục 4.5 và `pages/teams.md`):
-   - Mời được thì `seat_state = 'pending'`, cùng `seat_checked_at`. Mời timeout mà đọc lại cũng lỗi thì vẫn lưu member như đã mời, `seat_state = 'unverified'` (quyết định 1 bên dưới).
+   - Mời được thì `seat_state = 'pending'`, cùng `seat_checked_at`. Mời timeout mà đọc lại cũng lỗi thì **không lưu gì** (quyết định 1 bên dưới, sửa 2026-12-09).
    - Gỡ, Đổi email (email cũ) và hủy lời mời: thấy ChatGPT xác nhận thì `seat_state = 'absent'`. Lỗi thì giữ trạng thái cũ để thành "Gỡ chưa xong" và lượt dọn sau thử lại.
    - Hiện giờ chỉ lần quét (đối chiếu, kiểm tra email, dọn tự động) mới sửa `seat_state`. Hàm ghi đã có: `recordSeat` ở `backend/src/modules/seats/infra/seatRepository.ts` (có điều kiện `notAfter` để kết quả cũ không đè kết quả mới). Dùng lại, đừng viết thêm hàm ghi thứ hai.
 2. **Đọc `van-de.md` trước khi làm Gỡ và Mời lại (2.5)**:
@@ -92,7 +98,7 @@ Việc cụm 1 để lại cho cụm 2:
 
 **Quyết định của chủ dự án (2026-12-08):**
 
-1. **Bỏ trạng thái "Đang xác nhận"** (khác xlsx 1.1 #9, 7.1 #10). Mời được thì coi như khách đã vào; khách chưa nhận lời mời thì tự xin mời lại. Mời timeout: adapter đọc lại ChatGPT. Thấy email thì thành công; không thấy thì thất bại, không lưu gì; **đọc lại cũng lỗi thì vẫn lưu member như đã mời và tính lượt**, để dọn tự động không coi là người lạ. Không cần cột hay trạng thái mới.
+1. **Bỏ trạng thái "Đang xác nhận"** (khác xlsx 1.1 #9, 7.1 #10). Mời được thì coi như khách đã vào; khách chưa nhận lời mời thì tự xin mời lại. Mời timeout: adapter đọc lại ChatGPT. Thấy email thì thành công; không thấy thì thất bại, không lưu gì. **Sửa 2026-12-09:** đọc lại cũng lỗi thì **không lưu member, không tính lượt**, báo "Chưa rõ kết quả, bấm Mời lại"; lần bấm lại mà ChatGPT báo email đã có trong Team (`already_member`) thì chỉ ghi là thành công khi nhật ký có lần mời **do hệ thống gửi** cho đúng email và Team đó mà chưa rõ kết quả (trong 30 ngày); không có thì là người lạ (chốt lại 2026-12-09). Chấp nhận rủi ro: lời mời thật ra đã tới mà DB không có thì dọn tự động có thể gỡ như người lạ, người bán mời lại. Áp dụng cho mọi thao tác có mời: Mời, Mua lại, Gia hạn có mời lại, Mời lại (Đổi email xem bảng bên dưới). Không cần cột hay trạng thái mới.
 2. **Dọn tự động quét cả thành viên lẫn lời mời** (khác `06` §6 mục 6 và code cũ, vốn chỉ đọc `/users`). Quy tắc:
    - Không có trong DB → gỡ nếu đã vào Team, hủy lời mời nếu mới được mời, ghi `stranger_sightings` (8.3 #1–6).
    - Khách còn hạn → không đụng.
@@ -103,7 +109,64 @@ Việc cụm 1 để lại cho cụm 2:
 3. **Hệ thống cũ hủy lời mời theo `invite_id` ở đâu:** chỉ khi người bán bấm Gỡ mà khách chưa nhận lời mời, và khi đổi email. Dọn tự động cũ không hủy lời mời. (Đóng câu hỏi mở ở mục 4.9.)
 4. **Dọn tự động gỡ thật từ đầu**, không có bản tạm. Local chạy với `chatgpt-fake` và dữ liệu `fake:scenario`. Công tắc trong `app_settings` mặc định **tắt**; trên production chỉ bật khi DB đã có khách thật (sau cụm 2 hoặc sau khi chuyển dữ liệu cũ), nếu không nó sẽ gỡ mọi khách đang trả tiền.
 
+**Quyết định cho cụm 2 (chủ dự án chốt 2026-12-09), theo mục xlsx:**
+
+| Mục xlsx | Quyết định | Khác xlsx |
+|---|---|---|
+| 1.1 #11 | Lúc mời chỉ đếm chỗ hợp lệ trong DB. DB còn chỗ mà ChatGPT báo hết chỗ (bị chiếm trái phép) thì **gỡ ngay 1 người chiếm chỗ** (gỡ chưa xong, hết hạn, người lạ; lời mời trước người đã vào) rồi mời lại khách 1 lần cho nhanh; **sau đó** chạy 1 lượt dọn Team đó ở nền (chủ dự án chốt lại 2026-12-09) | Thêm |
+| 1.1 #13, 2.1 #8 | Bán thử của Admin, quyền xuất Excel của Seller: Owner bật ở trang `/sellers/setting` (trang con của `/sellers`). Hướng (ý tưởng, thiết kế khi làm): **bảng quyền theo từng user** (loại quyền, hạn, ai cấp), backend kiểm tra trong DB mỗi lần thao tác, thay các cột `can_export`, `admin_sell_until`, `admin_billing_view_until` | — |
+| 1.3 #3, 2.3 #3, 2.5 #7 | Một khách = {email, Team}. Team cũ hết chỗ, hoặc người bán chủ động chọn Team khác, thì tạo member mới {email, Team mới}: **cùng chủ sở hữu**, mang theo ngày bảo lưu. Member cũ giữ "Đã gỡ" | — |
+| 1.3 #4, 2.3 #5, 2.5 #8 | ChatGPT xác nhận thành công (trả lời rõ, hoặc đọc lại thấy email) mới ghi member và lượt. **Không ghi bừa vào DB.** Áp dụng cả cho lệnh Mời. ChatGPT báo "đã là thành viên" mà hệ thống không có khách này ở Team đó, và nhật ký không có lần mời chưa rõ kết quả do hệ thống gửi = **người lạ** (không ghi khách, không tính lượt, báo Owner; để tự chọn thì thử Team kế tiếp) (chủ dự án chốt 2026-12-09) | — |
+| 2.1 #4 | `removed_reason` lấy từ bảng mã có sẵn trong DB (người bán gỡ, hết hạn, đổi email…); trường hợp đặc biệt thì mã "khác" kèm ghi chú | — |
+| 2.2 #5 | Làm sau | — |
+| 1.1 chung, 1.3 chung, 2.3 #11, 2.5 | Owner gia hạn, mua lại, **mời lại** khách của Seller: không cần duyệt, khách chuyển sang Owner, **không báo** Seller cũ. Giữa các Seller thì phải gửi yêu cầu, Owner duyệt, có thông báo | xlsx: báo Seller cũ |
+| 2.4 #13 | Chuyển sang `van-de.md` §5 | — |
+| 2.4, mất kết nối | Chưa rõ email mới đã được mời chưa thì dừng, **không gỡ email cũ**, báo "chưa rõ kết quả, thử lại" | — |
+| 2.5 #11, 8.4 #5 | Làm luôn trang Lịch sử bán hàng (`/history`) trong cụm 2 | Trước để bước 10 |
+| 2.6 #5 | Seller tự kiểm tra khách của mình đã vào Team chưa | — |
+| 4.2 #5, #6 | Bảng thông báo cho người dùng: Seller nhận báo được duyệt, bị từ chối, khách bị chuyển đi, yêu cầu hết hạn | — |
+| 4.2 #8 | **Không có job.** Yêu cầu lưu hạn; đọc thấy quá hạn mà chưa duyệt thì coi là hết hạn | — |
+| 4.2 #9 | Owner chọn 1 hoặc nhiều khách {email, Team} để chuyển cho một Seller | — |
+| 5.1 #5, #9 | Bảng `member_events` thêm-only, gắn với khách (không gắn với lượt): mời mới, mời lại, gia hạn, mua lại, gỡ (cả dọn tự động, người làm là "Hệ thống"), đổi email, chuyển Team, đổi chủ, hủy ngày bảo lưu. Chỉ ghi việc đã xảy ra thật; lần thử thất bại chỉ nằm trong `audit_log`. Kết toán lấy sự kiện của khách sau lúc bán. Giữ `member_stints` riêng để tính số ngày đã ở | — |
+| 5.4 | File kết toán có cột "Về sau" tóm tắt bằng chữ (ví dụ "Gỡ 04/01, mời lại 05/01", "Đổi email 2 lần"). Nội dung cột làm tới đâu chỉnh tới đó, miễn `member_events` ghi đủ | — |
+| 2.4, 1.3 #3, 2.3 #3, 2.5 #7 | **Đổi email hoặc đổi Team = tạo khách mới {email, Team}, nối với khách cũ** (cột trỏ về member trước), mang theo **ngày giờ hết hạn** (không đổi sang số ngày, tránh lệch giờ) hoặc ngày bảo lưu, cùng chủ sở hữu. Khách cũ chuyển "Đã gỡ" (lý do "đổi email" hoặc "chuyển Team"); gỡ trên ChatGPT thất bại thì tự thành "Gỡ chưa xong". Không tạo lượt. Cột `members.email` không bao giờ đổi. Số lần đổi email trong chu kỳ đếm dọc theo chuỗi, tính từ lần gia hạn hoặc mua lại gần nhất (thay cột `email_changes_in_cycle`) | xlsx: đổi email trên cùng bản ghi |
+| 4.2 #6, 8.4 #5 | Khách bị chuyển đi: Seller cũ vẫn thấy lịch sử **tới lúc chuyển** trong Lịch sử bán hàng (kèm dòng "đã chuyển cho người khác", không hiện người nhận), không thấy gì sau đó. Khách không còn trong danh sách Khách hàng của Seller cũ | — |
+| 10.1 #2 | Admin xem mọi thứ như Owner, không bán (trừ bán thử). Kết toán vẫn theo xlsx: chỉ xem khi Owner duyệt | — |
+| 10.1 #15 | Chỉ giới hạn thao tác **có gọi ChatGPT**. Seller/Admin: mời, mời lại, gia hạn có mời lại, mua lại có mời lại, đổi email, gỡ: mặc định **3 lần mỗi phút**, mỗi người, mỗi loại thao tác. Kiểm tra đã vào Team: **1 lần mỗi 5 phút** mỗi Team (như cụm 1). Thao tác chỉ đổi DB (gia hạn khách còn trong Team, mua lại khách còn trong Team, tra cứu) không giới hạn. Owner chỉnh trong Cài đặt, Owner không bị giới hạn | — |
+
 ## 3. Đã làm
+
+### Cụm 2, đợt 3: Danh sách khách hàng (2026-12-09)
+
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 9.
+
+- Trang `/customers`: phân trang ở backend, nhãn hạn theo mốc trong Cài đặt, lọc theo email, Team, người bán, đã vào hay chưa, nhóm hạn dùng. Seller chỉ thấy khách của mình, Admin chỉ xem (2.1, 10.1 #2).
+- COPY EMAIL, COPY NỘI DUNG; Owner soạn mẫu ở Cài đặt (2.2 #1–4).
+- Kiểm tra đã vào Team từ từng dòng, Seller tự kiểm tra khách của mình (2.6 #5).
+- Xuất Excel: Owner, Seller khi được bật (2.1 #8). Hai danh sách dưới trang Mời (2.1 #7).
+- Không có migration mới.
+
+### Cụm 2, đợt 2: Mời và tra cứu (2026-12-09)
+
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 8.
+
+- Trang `/invite`: tra cứu email (chỉ đọc DB), mời 1–20 email chạy nền, tự chọn Team hoặc chọn sẵn, gói 30/365/tự nhập, kết quả từng email. Luật 1.1 #3–#7, #10, #11, #13, #14.
+- ChatGPT báo đầy mà DB còn chỗ: gỡ ngay 1 người chiếm chỗ, mời khách, rồi dọn cả Team ở nền.
+- "Đã là thành viên" chỉ được ghi nhận khi hệ thống từng gửi lời mời mà chưa rõ kết quả; không thì là người lạ.
+- Trang `/sellers/setting`: Owner bật bán thử 24 giờ cho Admin, quyền xuất Excel cho Seller.
+- Migration `0013` (job `invite_batch`).
+
+### Cụm 2, đợt 1: nền (2026-12-09)
+
+Chi tiết và tiến độ các đợt: `trien-khai/2026-12-09-cum-2.md`.
+
+- Migration `0012`: `member_events`, `members.previous_member_id`, `removed_reasons`, `user_grants` (thay 3 cột quyền trong `users`), `approval_requests`, `user_notifications`, mốc "sắp hết hạn" và mẫu COPY trong `app_settings`, 5 loại cảnh báo Owner mới.
+- Giới hạn bấm thao tác gọi ChatGPT cho Seller/Admin (`shared/ratelimit`), chưa có thao tác nào dùng (bắt đầu từ đợt 2).
+- Module `grants` (kiểm tra quyền theo user), module `notifications` (API xem, đánh dấu đã đọc).
+- Bị từ chối quyền thì có cảnh báo `permission_denied` cho Owner (10.1 #14).
+- Dọn tự động gỡ khách hết hạn có ghi `member_events`.
+- Trang Cài đặt: giới hạn thao tác, mục "Kinh doanh" (mốc sắp hết hạn). Tổng quan hiện được 5 loại cảnh báo mới.
+- Sửa lỗi cụm 1: dọn tự động xoay vòng Team theo thứ tự chữ của id (`'109'` trước `'46'`), nay theo số.
 
 ### Cụm 1: Kiểm tra, đối chiếu, dọn tự động (2026-12-08)
 
@@ -230,7 +293,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 - Mời thành công = +1 lượt `sales` loại `new_invite`, tính ngay lúc gửi được lời mời. Người bấm là chủ sở hữu member.
 - Chống trùng: `idempotency_key` của `sales`; bấm 2 lần hay retry chỉ 1 lượt.
 - Không bao giờ vượt `max_slots`; hai người cùng mời vào chỗ cuối thì người sau sang Team khác hoặc nhận "Team đã đầy". Số chỗ = số chỗ hợp lệ hệ thống đếm, không cộng người lạ, khách leo quyền hay khách gỡ chưa xong (3.1 #13). Nếu ChatGPT báo hết chỗ thì báo lỗi mời như thường.
-- **Đã chốt 2026-12-08:** bỏ "Đang xác nhận" (1.1 #9). Mời timeout mà đọc lại cũng lỗi thì vẫn lưu member như đã mời. Xem mục 2.1, quyết định 1.
+- **Đã chốt 2026-12-08:** bỏ "Đang xác nhận" (1.1 #9). Xem mục 2.1, quyết định 1. **Sửa 2026-12-09:** đọc lại cũng lỗi thì không lưu gì, báo "Chưa rõ kết quả, bấm Mời lại".
 - Quyền sở hữu khách: email từng là khách của người khác (hết hạn hoặc đã gỡ) thì Seller không mời được, kể cả vào Team khác, cho tới khi Owner duyệt chuyển quyền (1.1 #6). Email đang còn hạn ở Seller khác thì vẫn mời được vào Team khác (1.1 #5).
 - Tra cứu email (1.2): chỉ đọc DB, không gọi ChatGPT. Seller chỉ thấy "Email đang có người quản lý", không thấy Team hay tên Seller khác.
 - Mua lại (1.3): khách đã hết hạn; +1 lượt `rebuy`; còn trong Team thì chỉ đổi hạn, đã gỡ thì mời lại (Team cũ hoặc Team khác).
@@ -244,7 +307,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 - **Gia hạn** (2.3): chỉ khách còn hạn. Còn trong Team: hạn mới = hạn cũ + N. Đã bị gỡ sớm: mời lại, hạn = lúc mời lại + ngày bảo lưu + N. +1 lượt `renew`, số ngày lượt = N (không gồm bảo lưu). Đọc hạn tại lúc bấm; đã quá hạn thì báo dùng Mua lại. Hủy email nhắc hạn đang chờ theo hạn cũ.
 - **Gỡ** (2.5): có xác nhận. Đã vào Team thì gỡ user, chưa nhận lời mời thì hủy invite. Không thấy trên ChatGPT thì chỉ kết luận "Đã gỡ" sau khi quét **đủ** cả users và invites. Gỡ trước hạn thì lưu `reserved_seconds` = hạn − lúc gỡ. Mỗi lần ở trong Team là một dòng `member_stints`.
 - **Mời lại**: dùng ngày bảo lưu, không tạo lượt. Owner hủy ngày bảo lưu được (bắt buộc lý do).
-- **Đổi email** (2.4): cùng Team, giữ hạn, chủ sở hữu và lượt gốc. Mời email mới trước, thành công mới gỡ email cũ. Gỡ email cũ lỗi thì email cũ thành dòng "Gỡ chưa xong" và tự thử lại. Tối đa 2 lần mỗi chu kỳ hạn (`email_changes_in_cycle`, reset khi gia hạn/mua lại); vượt thì phải gửi yêu cầu cho Owner duyệt. Team đầy thì Seller nhận "Team đã đầy, liên hệ Owner"; Owner có thao tác riêng: gỡ trước rồi mời sau (2.4 #15).
+- **Đổi email** (2.4): cùng Team, giữ hạn, chủ sở hữu và lượt gốc. Cách lưu: tạo member mới nối với member cũ (bảng quyết định cụm 2, 2026-12-09). Mời email mới trước, thành công mới gỡ email cũ. Gỡ email cũ lỗi thì email cũ thành dòng "Gỡ chưa xong" và tự thử lại. Tối đa 2 lần mỗi chu kỳ hạn (`email_changes_in_cycle`, reset khi gia hạn/mua lại); vượt thì phải gửi yêu cầu cho Owner duyệt. Team đầy thì Seller nhận "Team đã đầy, liên hệ Owner"; Owner có thao tác riêng: gỡ trước rồi mời sau (2.4 #15).
 - **Kiểm tra đã vào Team** (2.6): chỉ `/users` chứng minh "Đã vào". Quét không đủ thì "Chưa kiểm tra được". Seller/Admin mỗi Team tối đa 1 lần / 5 phút (Owner chỉnh), Owner không giới hạn. Cập nhật `seat_state`, `seat_checked_at`, lưu `chatgpt_member_id`.
 - Seller chỉ thấy và thao tác member của mình: **lọc ở backend**.
 

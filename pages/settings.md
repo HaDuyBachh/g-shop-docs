@@ -13,10 +13,18 @@
 - **Giới hạn kiểm tra của Admin** (2.6 #6): phút, 0 = không giới hạn. Chỉ Owner đổi; Admin thấy ô bị khóa.
 - Mỗi lần lưu ghi nhật ký `SETTINGS_UPDATED` (cũ → mới).
 
+## Đã có (cụm 2 đợt 1, 2026-12-09)
+
+- **Giới hạn thao tác gọi ChatGPT** của Seller/Admin (10.1 #15): lần mỗi phút, mặc định 3, 0 = không giới hạn. Chỉ Owner đổi. Owner không bị giới hạn.
+- **Mục "Kinh doanh"**: mốc "Sắp hết hạn" (2.1 #2), mặc định 7 ngày, 1–90. Chỉ Owner đổi; Admin thấy ô bị khóa.
+
+## Đã có (cụm 2 đợt 3, 2026-12-09)
+
+- **Mẫu COPY NỘI DUNG** (2.2, 10.1 #9) trong mục "Kinh doanh": tối đa 5.000 ký tự, chỉ Owner sửa, mọi người bán dùng ngay sau khi lưu. Chỗ tự điền: `{email}`, `{team}`, `{ngay_het_han}`, `{so_ngay_con_lai}`, `{email_quan_ly}`. Để trống = chưa có mẫu.
+
 ## Sẽ có
 
-- Mốc "sắp hết hạn" và mẫu COPY NỘI DUNG (chỉ Owner)
-- Giới hạn số lần thao tác của Seller, Admin; số lần đổi email mỗi chu kỳ
+- Số lần đổi email mỗi chu kỳ (cột `max_email_changes` đã có)
 - Proxy kết nối ChatGPT: trạng thái (Hoạt động, Lỗi, Bị chặn) cho Owner và Admin xem; đổi proxy chỉ Owner, cần mã Google Authenticator
 - Sao lưu lên Google Drive (chỉ Owner)
 

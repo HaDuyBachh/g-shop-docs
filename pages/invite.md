@@ -1,17 +1,27 @@
 # Mời khách (`/invite`)
 
-- **Ai dùng:** Owner, Seller. Admin chỉ khi Owner bật bán thử (tự tắt sau 24 giờ), lượt gắn cờ "Thử nghiệm".
-- **Đặc tả:** xlsx 1.1, 1.2, 1.3; 2.1 #7; 2.2. Docs `11` §2–3, `06` (§0, §3, §5, §7, §9). (`zz_bach_docs/claude-docs/`)
+- **Ai dùng:** Owner, Seller. Admin chỉ khi Owner bật bán thử ở `/sellers/setting` (tự tắt sau 24 giờ); lượt của Admin gắn cờ "Thử nghiệm". Admin luôn thấy mục này trong menu; chưa được bật thì trang báo.
+- **Đặc tả:** xlsx 1.1, 1.2. Quyết định: `../tinh-nang.md` §2.1 (bảng "Quyết định cho cụm 2"), `../trien-khai/2026-12-09-cum-2.md` mục 8.
 - **Route con:** Không có.
-- **Backend:** Module `invites` (mời, mua lại), `members` (tra cứu email); gọi ChatGPT qua adapter có proxy và hàng chờ theo Team.
-- **Bảng DB:** `members`, `member_stints`, `sales`, `audit_log`, `teams`.
+- **Backend:** Module `invites` (`/invites/v1/options`, `/lookup`, `/invites`), job `invite_batch`; dùng `seats.freeOneSeat` và `seats.cleanupAfterInvite`.
+- **Bảng DB:** `members`, `member_stints`, `sales`, `member_events`, `chatgpt_jobs`, `audit_log`, `teams`.
 
-## Sẽ có
+## Đã có (cụm 2 đợt 2, 2026-12-09)
 
-- Mời 1 hoặc nhiều email, chọn Team hoặc để hệ thống tự chọn
-- Gói 30 ngày, 365 ngày hoặc tự nhập 1–3650 ngày
-- Tra cứu email trước khi mời (chỉ đọc dữ liệu, có kết quả ngay)
-- Kết quả riêng cho từng email
-- Danh sách khách sắp hết hạn và khách vừa bị dọn tự động gỡ hôm nay, kèm nút COPY EMAIL / COPY NỘI DUNG
+- Ô nhập 1–20 email (mỗi dòng một email; tự chữ thường, bỏ trùng), chọn Team hoặc để hệ thống tự chọn (Team đang hoạt động, token còn hạn, theo thứ tự id, còn chỗ theo DB, chưa có email này).
+- Gói 30 ngày, 365 ngày hoặc tự nhập 1–3650 ngày. Hạn dùng = lúc bấm Mời + số ngày.
+- Nút Tra cứu (1.2): chỉ đọc DB. Seller thấy "Mời được", khách của mình (Team, hạn), hoặc "Email đang có người quản lý" (không lộ Team, người bán). Owner và Admin thấy đủ.
+- Mời chạy nền, bảng kết quả từng email tự cập nhật: Đã mời, Đã có trong Team, Dùng Mời lại, Dùng Mua lại, Có người quản lý, Hết chỗ trống, Người lạ trong Team, Team đầy trên ChatGPT, ChatGPT từ chối (kèm lý do), Chưa rõ kết quả…
+- Bấm quá nhanh (Seller/Admin, mặc định 3 lần mỗi phút) thì báo "thử lại sau N giây".
+
+## Đã có (cụm 2 đợt 3, 2026-12-09)
+
+- Dưới khu mời có 2 danh sách (2.1 #7): khách sắp hết hạn (kèm COPY EMAIL / COPY NỘI DUNG) và khách bị dọn tự động gỡ hôm nay vì hết hạn. Seller chỉ thấy khách của mình. Mỗi danh sách hiện 50 dòng đầu, nhiều hơn thì có link sang `/customers`.
+
+## Chưa làm
+
+- Nút "Yêu cầu chuyển quyền quản lý" (đợt 6). Hiện chỉ báo "cần gửi yêu cầu".
+- Mời lại, Mua lại (đợt 4, 5): Mời chỉ báo dùng nút nào.
+- Danh sách khách sắp hết hạn và khách vừa bị dọn hôm nay, nút COPY EMAIL / COPY NỘI DUNG (đợt 3).
 
 Code: `frontend/modules/invite/` (component, Server Action, gọi API). `frontend/app/(app)/invite/page.tsx` chỉ ghép lại.

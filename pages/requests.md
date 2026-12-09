@@ -4,7 +4,7 @@
 - **Đặc tả:** xlsx 4.2 (chuyển quyền), 2.4 #12 (đổi email quá số lần), 5.2 #6 (Admin xin xem kết toán). (`zz_bach_docs/claude-docs/`)
 - **Route con:** Không có.
 - **Backend:** Module `requests`; duyệt chuyển quyền thì gọi sang `members`.
-- **Bảng DB:** Chưa có migration: `transfer_requests`, `email_change_requests`; `users.admin_billing_view_until`.
+- **Bảng DB:** `approval_requests` (một bảng cho cả 3 loại, migration 0012), `user_notifications`, `member_events` (đổi chủ), `user_grants` (`admin_billing_view`).
 
 ## Sẽ có
 
