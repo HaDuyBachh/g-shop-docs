@@ -10,6 +10,7 @@
 
 - Danh sách phân trang ở backend (50 dòng mỗi trang). Mỗi dòng là một khách {email, Team}.
 - **Nhãn hạn dùng** (2.1 #1–4, #6): Còn hạn (xanh), Sắp hết hạn (cam, số ngày còn lại in đậm; mốc lấy từ Cài đặt), Hết hạn (đỏ), Không thời hạn, Đã gỡ (kèm lý do và số ngày bảo lưu).
+- **Cột "Email · Team"**: email trên một dòng, Team ở dòng phụ bên dưới. Email quá dài thì cắt bằng "…", rê chuột vào hiện đủ (sửa 2026-12-09: trước đây email bị ngắt giữa chữ ở màn 1366px).
 - **Cột "Trên ChatGPT"** (2.1 #5): Đã vào / Đã mời, chưa vào / Chưa kiểm tra / Không thấy trên ChatGPT / Sai quyền / Gỡ chưa xong, kèm giờ kiểm tra gần nhất.
 - **Lọc:** tìm email, Team, người bán (Owner, Admin), đã vào hay chưa, nhóm theo hạn dùng (Đang bán, Còn hạn, Sắp hết hạn, Hết hạn, Không thời hạn, Đã gỡ, Tất cả, Bị gỡ hôm nay do hết hạn). Bộ lọc nằm trên URL.
 - **COPY EMAIL, COPY NỘI DUNG** (2.2 #1–4): nội dung lấy mẫu Owner soạn ở Cài đặt, tự điền email, Team, ngày giờ hết hạn, số ngày còn lại, email quản lý của người bán. Chưa có mẫu thì báo "Chưa có mẫu nội dung, liên hệ Owner". Cột Người bán hiện email quản lý (chưa khai thì ghi "chưa có email quản lý").
@@ -46,11 +47,16 @@ Thêm vào cột **Thao tác** (cùng quyền như Gỡ, Mời lại):
 - Khách vừa hết hạn đúng lúc bấm Gia hạn thì báo "Khách đã hết hạn: dùng Mua lại" và tải lại danh sách.
 - Chỉ phần có mời lại mới tính giới hạn 3 lần mỗi phút.
 
+## Đã có (cụm 2 đợt 6, 2026-12-09)
+
+- **Owner chuyển trực tiếp** (4.2 #9): cột ô chọn ở đầu bảng (chọn từng dòng hoặc cả trang), khung "Đã chọn N khách" với nút **Chuyển cho người khác quản lý**: chọn người nhận (Seller đang hoạt động hoặc chính Owner) và ghi chú. Không cần yêu cầu. Người nhận và người bán cũ đều nhận thông báo; người bán cũ không thấy ai nhận. Dòng đã chuyển sang dòng mới (đổi Team) không chọn được. Chuyển trang hoặc đổi lọc thì bỏ chọn.
+- Khách được chuyển đi không còn trong danh sách của Seller cũ (kể cả các dòng cũ hơn của khách đó).
+- Owner Gia hạn, Mua lại hoặc Mời lại khách của Seller (kể cả sang Team khác) thì khách thành của Owner, cả dòng "Đã gỡ" ở Team cũ: Seller cũ không còn thấy khách đó.
+
 ## Sẽ có
 
 - Đổi email
 - Lịch sử sử dụng của từng khách (`/customers/[memberId]`)
-- Gửi yêu cầu chuyển quyền quản lý
 - Cảnh báo Seller chưa khai email quản lý ở trang Người bán (2.2 #5)
 
 Code: `frontend/modules/customers/` (component, Server Action, gọi API). `frontend/app/(app)/customers/page.tsx` chỉ ghép lại.

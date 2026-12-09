@@ -18,10 +18,12 @@
 
 - Dưới khu mời có 2 danh sách (2.1 #7): khách sắp hết hạn (kèm COPY EMAIL / COPY NỘI DUNG) và khách bị dọn tự động gỡ hôm nay vì hết hạn. Seller chỉ thấy khách của mình. Mỗi danh sách hiện 50 dòng đầu, nhiều hơn thì có link sang `/customers`.
 
+## Đã có (cụm 2 đợt 6, 2026-12-09)
+
+- Seller: nút **Xin chuyển quyền** dưới email "đang có người quản lý" trong kết quả tra cứu, và dưới email bị báo "Có người quản lý" trong kết quả mời. Mở hộp ghi chú rồi gửi yêu cầu cho Owner (4.2 #2, #3; 1.2 #3, #4). Owner và Admin không có nút này.
+
 ## Chưa làm
 
-- Nút "Yêu cầu chuyển quyền quản lý" (đợt 6). Hiện chỉ báo "cần gửi yêu cầu".
-- Mời lại, Mua lại (đợt 4, 5): Mời chỉ báo dùng nút nào.
-- Danh sách khách sắp hết hạn và khách vừa bị dọn hôm nay, nút COPY EMAIL / COPY NỘI DUNG (đợt 3).
+- Không còn việc của cụm 2 ở trang này (Mời lại, Gia hạn, Mua lại nằm ở `/customers`).
 
 Code: `frontend/modules/invite/` (component, Server Action, gọi API). `frontend/app/(app)/invite/page.tsx` chỉ ghép lại.

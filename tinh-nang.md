@@ -34,11 +34,11 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 1. **Adapter ChatGPT** trong backend (mục 4.1). Test bằng `chatgpt-fake`.
 2. **Ghi nhật ký thao tác** (mục 4.2): hàm dùng chung, ghi "đang làm" trước khi gọi ChatGPT. Bổ sung luôn nhật ký cho các thao tác Team đã có.
 3. **Cụm 1: Kiểm tra, đối chiếu, dọn tự động** (2.6, 3.2, 7.1, 8.3). Xem mục 2.1. **Xong** (2026-12-08), xem mục 3.
-4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. Đợt 1–5 **xong** 2026-12-09 (nền, Mời, Danh sách khách, Gỡ và Mời lại, Gia hạn và Mua lại), xem mục 3. Còn đợt 6–8.
+4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. Đợt 1–6 **xong** 2026-12-09 (nền, Mời, Danh sách khách, Gỡ và Mời lại, Gia hạn và Mua lại, Yêu cầu chuyển quyền và thông báo), xem mục 3. Còn đợt 7–8.
 5. *(gộp vào cụm 2)*
 6. *(gộp vào cụm 1)*
 7. **Kết toán** (5.1–5.4).
-8. **Seller, chuyển quyền, yêu cầu duyệt** (4.1, 4.2).
+8. **Seller, chuyển quyền, yêu cầu duyệt** (4.1, 4.2). Chuyển quyền (4.2) đã làm ở cụm 2 đợt 6; còn quản lý Seller (4.1).
 9. **Tài khoản: TOTP, đổi mật khẩu**, phiên đăng nhập (8.2). Có thể làm sớm hơn, nhưng phải xong trước Proxy (3.3) vì đổi proxy cần mã TOTP.
 10. **Email nhắc hạn** (6.1), **Nhật ký: xem và truy vết** (8.4), **Tổng quan** (cảnh báo).
 11. **Sao lưu** (9.1), triển khai (sheet 12), nghiệm thu (sheet 11).
@@ -146,6 +146,18 @@ Việc cụm 1 để lại cho cụm 2:
 
 ## 3. Đã làm
 
+### Cụm 2, đợt 6: Yêu cầu chuyển quyền và thông báo (2026-12-09)
+
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 15. Không có migration.
+
+- Seller xin chuyển quyền một email: ở `/requests` hoặc từ kết quả tra cứu, kết quả mời ở `/invite`. Mỗi email 1 yêu cầu chờ; không ai khác quản lý thì không cần xin; Seller không thấy ai đang quản lý (4.2 #2, #3, #7).
+- Trang `/requests`: Owner chọn chỗ rồi Đồng ý, hoặc Từ chối kèm lý do; Admin chỉ xem; Seller theo dõi và rút yêu cầu của mình. Tab Đang chờ / Đã xử lý (4.2 #4–#6).
+- Đồng ý: khách sang người xin trong một transaction, kèm các dòng cũ hơn của khách đó; `member_events` `owner_changed` gắn yêu cầu; lượt cũ giữ cho người bán cũ (4.2 #6).
+- Quá 7 ngày: tự hủy khi có người đọc yêu cầu hoặc thông báo, không có job (4.2 #8).
+- Owner chuyển trực tiếp nhiều khách cho một Seller (hoặc cho mình) ở `/customers` (4.2 #9).
+- Chuông thông báo ở đầu sidebar: số chưa đọc, danh sách, đánh dấu đã đọc. Seller nhận: được duyệt, bị từ chối, tự hủy, được chuyển khách, bị chuyển khách đi (không ghi người nhận).
+- Không chuyển khi khách đang có Gỡ, Mời lại, Gia hạn, Mua lại; người xin bị khóa thì không đồng ý được.
+
 ### Cụm 2, đợt 5: Gia hạn và Mua lại (2026-12-09)
 
 Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 14.
@@ -162,7 +174,7 @@ Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 10.
 
 - Gỡ từ `/customers` (có xác nhận, chạy nền): gỡ user hoặc hủy lời mời; không thấy trên ChatGPT thì chỉ ghi "Đã gỡ" sau khi đọc đủ 2 danh sách. Gỡ trước hạn thì bảo lưu phần còn lại. ChatGPT từ chối thì khách giữ nguyên; không rõ kết quả (backend sập giữa chừng, ChatGPT không trả lời) thì màn hình nói "chưa rõ", khách vẫn ghi đang bán, bấm Gỡ lại không bị trùng (2.5 #1–#5, cum-2 mục 13).
 - Mời lại: hạn = lúc bấm + ngày bảo lưu, không tính lượt; Team cũ đầy thì sang Team khác thành member mới nối member cũ (2.5 #6–#8). Mời lại cả khách còn hạn mà lời mời đã mất.
-- Owner hủy ngày bảo lưu, bắt buộc lý do (2.5 #10). Owner mời lại khách của Seller thì khách chuyển sang Owner.
+- Owner hủy ngày bảo lưu, bắt buộc lý do (2.5 #10). Owner mời lại khách của Seller thì khách chuyển sang Owner, kể cả các dòng cũ hơn của khách (dòng ở Team cũ); Gia hạn, Mua lại cũng vậy (sửa 2026-12-09).
 - Seller chỉ thao tác khách của mình; Admin chỉ khi được bật bán thử. Giới hạn 3 lần mỗi phút.
 - Migration 0014: thêm 2 loại job. Trước đợt này đã sửa 4 lỗi review của đợt 2.
 - Sau review đợt 4 (mục 11): một thao tác mỗi lúc trên một khách; tắt server chờ job xong; lời mời dở dang khi sập được nhận lại; nút Mời lại ẩn khi khách đã có dòng kế tiếp; hộp Mời lại không liệt kê Team tạm dừng; sửa "Đã lưu." ở Cài đặt và id của Dialog.
@@ -353,7 +365,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 - Chỉ Owner tạo, khóa Seller, đặt lại mật khẩu, đổi vai trò, tạo Admin. Không xóa Seller đã có dữ liệu, chỉ khóa. Khóa thì đăng xuất mọi phiên.
 - Đặt lại mật khẩu: đăng xuất mọi nơi, bắt đổi mật khẩu lần đăng nhập sau (`must_change_password`).
 - Owner bật bán thử cho Admin 24 giờ.
-- Chuyển quyền: Seller nhập email xin chuyển; Owner thấy từng chỗ (email × Team) để duyệt. Mỗi email một yêu cầu đang chờ; quá 7 ngày tự hủy. Lượt cũ giữ cho Seller cũ. Owner chuyển trực tiếp được. **Cần bảng mới** cho yêu cầu (chuyển quyền, đổi email quá số lần, Admin xin xem kết toán).
+- Chuyển quyền: **đã làm** ở cụm 2 đợt 6 (mục 3). Bảng `approval_requests` (migration 0012) dùng chung cho đổi email quá số lần (đợt 7) và Admin xin xem kết toán.
 
 ### 4.7 Kết toán (xlsx 5.1–5.5) — trang `/settlements`
 
