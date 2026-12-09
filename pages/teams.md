@@ -50,7 +50,7 @@ Tab **Đối chiếu ChatGPT** (Owner, Admin):
 - **Đối chiếu ngay** (3.2): quét đủ thành viên và lời mời, cập nhật `seat_state` của mọi khách, ghi người lạ. Kết quả chia nhóm: Leo quyền, Người lạ, Hết hạn chưa gỡ, Gỡ chưa xong, Mất chỗ, Chờ chấp nhận. Chỉ gỡ người leo quyền.
 - **Dọn ngay** (7.1 #14): hỏi xác nhận rồi chạy một lượt dọn cho Team này, kể cả khi Team tạm dừng hoặc dọn tự động đang tắt.
 - **Kiểm tra email** (2.6): một email đang ở đâu trên ChatGPT; nếu là khách của Team thì cập nhật luôn nhãn.
-- Job chạy nền; màn hình hỏi lại mỗi 1,5 giây, hiện tiến độ đọc danh sách, xong thì tải lại số liệu của trang.
+- Job chạy nền; màn hình hỏi lại mỗi 1,5 giây, hiện tiến độ đọc danh sách, xong thì tải lại số liệu của trang. Mất kết nối backend (ví dụ đang khởi động lại) thì báo "Đang thử lại…" và hỏi tiếp khoảng 2 phút rồi mới dừng.
 - Team tạm dừng: tắt Đối chiếu và Kiểm tra email. Admin bị giới hạn bấm (mặc định 5 phút mỗi Team): hiện lại kết quả lần trước kèm giờ.
 
 Tab **Người ngoài hệ thống** (8.3): đọc `stranger_sightings`, mỗi dòng một nhãn: Đang trong Team / Lời mời còn đó / Gỡ thất bại (đỏ) hoặc Đã gỡ / Đã hủy lời mời / Đã tự rời / Đã thành khách hoặc miễn trừ (xám). Ghi chú: từng có quyền quản trị, số lần quay lại. Phân trang ở backend, 50 dòng một trang (nút Trang trước / Trang sau); người còn trong Team xếp trước, mới nhất trước. Sau mỗi lần đối chiếu hoặc dọn, bảng về trang 1.

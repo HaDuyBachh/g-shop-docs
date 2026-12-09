@@ -1,9 +1,9 @@
 # Khách hàng (`/customers`)
 
-- **Ai dùng:** Owner: mọi khách. Seller: chỉ khách của mình (lọc ở backend). Admin: xem mọi khách, không bán, không xuất.
+- **Ai dùng:** Owner: mọi khách. Seller: chỉ khách của mình (lọc ở backend). Admin: xem mọi khách, không xuất; Gỡ / Mời lại chỉ khách của mình khi được bật bán thử.
 - **Đặc tả:** xlsx 2.1–2.6; 1.3 (Mua lại); 4.2 (nút xin chuyển quyền); 10.1 #2. Docs `11` §2, §3, §5. (`zz_bach_docs/claude-docs/`)
 - **Route con (sẽ có):** `/customers/[memberId]`: chi tiết 1 chỗ (1 email trong 1 Team), lịch sử sử dụng, lượt bán.
-- **Backend:** Module `customers` (danh sách, xuất, kiểm tra đã vào Team). Gia hạn, mua lại, mời lại, đổi email, gỡ: các đợt sau của cụm 2.
+- **Backend:** Module `customers` (danh sách, xuất, kiểm tra đã vào Team, Gỡ, Hủy bảo lưu); Mời lại chạy ở module `invites` (dùng chung luồng Mời). Gia hạn, mua lại, đổi email: các đợt sau của cụm 2.
 - **Bảng DB:** `members` (đổi email / đổi Team = member mới, `previous_member_id`), `member_stints`, `member_events`, `sales`, `audit_log`, `approval_requests`, `removed_reasons`; mẫu COPY NỘI DUNG ở `app_settings.copy_template`.
 
 ## Đã có (cụm 2 đợt 3, 2026-12-09)
@@ -17,9 +17,21 @@
 - **Xuất Excel** (2.1 #8): file CSV mở bằng Excel, đúng danh sách đang lọc, tối đa 20.000 dòng. Owner luôn xuất được; Seller chỉ khi Owner bật ở `/sellers/setting`; Admin không.
 - Seller gọi thẳng API với khách của người khác: 403, nhật ký "Bị từ chối quyền", cảnh báo Owner (10.1 #14).
 
+## Đã có (cụm 2 đợt 4, 2026-12-09)
+
+Cột **Thao tác** (Owner mọi dòng; Seller dòng của mình; Admin dòng của mình khi được bật bán thử):
+
+- **Gỡ** (2.5 #1–#5): hộp xác nhận báo trước số ngày được bảo lưu. Chạy nền: gỡ khỏi Team, hoặc hủy lời mời nếu khách chưa nhận; không thấy trên ChatGPT thì chỉ ghi "Đã gỡ" sau khi đọc đủ danh sách. ChatGPT từ chối thì khách giữ nguyên. Không rõ kết quả (backend sập giữa chừng, ChatGPT không trả lời) thì dòng kết quả nói "Chưa rõ đã gỡ trên ChatGPT chưa", khách vẫn ghi đang bán, bấm Gỡ lại không bị trùng. Mất kết nối backend thì màn hình tự hỏi lại khoảng 2 phút. Gỡ trước hạn thì bảo lưu phần còn lại (hiện kiểu "9 ngày 23 giờ"). Khách hết hạn hoặc không thời hạn: không có bảo lưu.
+- **Mời lại** (2.5 #6–#8):
+  - Khách đã gỡ còn bảo lưu: hạn mới = lúc bấm + bảo lưu, không tính lượt. Chọn Team: Team cũ (đầy thì tự chọn Team khác) hoặc một Team khác.
+  - Khách còn hạn mà lần kiểm tra gần nhất "Không thấy trên ChatGPT": gửi lại lời mời vào Team cũ, giữ hạn.
+  - Thất bại thì bảo lưu giữ nguyên. Owner mời lại khách của Seller thì khách chuyển sang Owner.
+- **Hủy bảo lưu** (2.5 #10, chỉ Owner): bắt buộc lý do; sau đó khách chỉ Mua lại được.
+- Kết quả hiện ở dòng và ở khung trên bảng (tới khi bấm Đóng). Giới hạn 3 lần mỗi phút cho Seller, Admin.
+
 ## Sẽ có
 
-- Gia hạn, Mua lại (nút ở nhãn Hết hạn), Mời lại (nút ở nhãn Đã gỡ, dùng ngày bảo lưu), Đổi email, Gỡ
+- Gia hạn, Mua lại (nút ở nhãn Hết hạn và Đã gỡ không còn bảo lưu), Đổi email
 - Lịch sử sử dụng của từng khách (`/customers/[memberId]`)
 - Gửi yêu cầu chuyển quyền quản lý
 - Cảnh báo Seller chưa khai email quản lý ở trang Người bán (2.2 #5)

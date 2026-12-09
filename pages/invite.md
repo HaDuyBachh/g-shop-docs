@@ -11,7 +11,7 @@
 - Ô nhập 1–20 email (mỗi dòng một email; tự chữ thường, bỏ trùng), chọn Team hoặc để hệ thống tự chọn (Team đang hoạt động, token còn hạn, theo thứ tự id, còn chỗ theo DB, chưa có email này).
 - Gói 30 ngày, 365 ngày hoặc tự nhập 1–3650 ngày. Hạn dùng = lúc bấm Mời + số ngày.
 - Nút Tra cứu (1.2): chỉ đọc DB. Seller thấy "Mời được", khách của mình (Team, hạn), hoặc "Email đang có người quản lý" (không lộ Team, người bán). Owner và Admin thấy đủ.
-- Mời chạy nền, bảng kết quả từng email tự cập nhật: Đã mời, Đã có trong Team, Dùng Mời lại, Dùng Mua lại, Có người quản lý, Hết chỗ trống, Người lạ trong Team, Team đầy trên ChatGPT, ChatGPT từ chối (kèm lý do), Chưa rõ kết quả…
+- Mời chạy nền, bảng kết quả từng email tự cập nhật: Đã mời, Đã có trong Team, Dùng Mời lại, Dùng Mua lại, Có người quản lý, Hết chỗ trống, Người lạ trong Team, Team đầy trên ChatGPT, ChatGPT từ chối (kèm lý do), Chưa rõ kết quả… Lượt mời bị ngắt giữa chừng (backend sập) thì báo email đang mời dở có thể đã nhận lời mời; mời lại các email chưa có kết quả, hệ thống không mời trùng. Mất kết nối backend thì tự hỏi lại khoảng 2 phút, nút Mời không bị kẹt.
 - Bấm quá nhanh (Seller/Admin, mặc định 3 lần mỗi phút) thì báo "thử lại sau N giây".
 
 ## Đã có (cụm 2 đợt 3, 2026-12-09)

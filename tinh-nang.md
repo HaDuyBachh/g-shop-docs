@@ -34,7 +34,7 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 1. **Adapter ChatGPT** trong backend (mục 4.1). Test bằng `chatgpt-fake`.
 2. **Ghi nhật ký thao tác** (mục 4.2): hàm dùng chung, ghi "đang làm" trước khi gọi ChatGPT. Bổ sung luôn nhật ký cho các thao tác Team đã có.
 3. **Cụm 1: Kiểm tra, đối chiếu, dọn tự động** (2.6, 3.2, 7.1, 8.3). Xem mục 2.1. **Xong** (2026-12-08), xem mục 3.
-4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. Đợt 1 (nền) **xong** 2026-12-09, xem mục 3.
+4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. Đợt 1–4 **xong** 2026-12-09 (nền, Mời, Danh sách khách, Gỡ và Mời lại), xem mục 3.
 5. *(gộp vào cụm 2)*
 6. *(gộp vào cụm 1)*
 7. **Kết toán** (5.1–5.4).
@@ -91,10 +91,7 @@ Việc cụm 1 để lại cho cụm 2:
    - Mời được thì `seat_state = 'pending'`, cùng `seat_checked_at`. Mời timeout mà đọc lại cũng lỗi thì **không lưu gì** (quyết định 1 bên dưới, sửa 2026-12-09).
    - Gỡ, Đổi email (email cũ) và hủy lời mời: thấy ChatGPT xác nhận thì `seat_state = 'absent'`. Lỗi thì giữ trạng thái cũ để thành "Gỡ chưa xong" và lượt dọn sau thử lại.
    - Hiện giờ chỉ lần quét (đối chiếu, kiểm tra email, dọn tự động) mới sửa `seat_state`. Hàm ghi đã có: `recordSeat` ở `backend/src/modules/seats/infra/seatRepository.ts` (có điều kiện `notAfter` để kết quả cũ không đè kết quả mới). Dùng lại, đừng viết thêm hàm ghi thứ hai.
-2. **Đọc `van-de.md` trước khi làm Gỡ và Mời lại (2.5)**:
-   - §1: gỡ thất bại nhiều lần, chưa có đếm số lần và giãn cách.
-   - §3: khách leo quyền đã bị gỡ có còn giữ chỗ không.
-   Cả hai còn chờ Owner quyết; nếu chưa quyết thì làm theo cách hiện tại và đừng chặn việc khác.
+2. **Gỡ thất bại nhiều lần, khách leo quyền đã gỡ:** Owner đã chốt 2026-12-09, xem "Quyết định sau review đợt 4" bên dưới.
 
 **Quyết định của chủ dự án (2026-12-08):**
 
@@ -120,7 +117,7 @@ Việc cụm 1 để lại cho cụm 2:
 | 2.1 #4 | `removed_reason` lấy từ bảng mã có sẵn trong DB (người bán gỡ, hết hạn, đổi email…); trường hợp đặc biệt thì mã "khác" kèm ghi chú | — |
 | 2.2 #5 | Làm sau | — |
 | 1.1 chung, 1.3 chung, 2.3 #11, 2.5 | Owner gia hạn, mua lại, **mời lại** khách của Seller: không cần duyệt, khách chuyển sang Owner, **không báo** Seller cũ. Giữa các Seller thì phải gửi yêu cầu, Owner duyệt, có thông báo | xlsx: báo Seller cũ |
-| 2.4 #13 | Chuyển sang `van-de.md` §5 | — |
+| 2.4 #13 | Chuyển sang `van-de.md` §1. Ngưỡng Owner chốt 2026-12-09: một khách đổi email quá 3 lần thì cảnh báo Owner | — |
 | 2.4, mất kết nối | Chưa rõ email mới đã được mời chưa thì dừng, **không gỡ email cũ**, báo "chưa rõ kết quả, thử lại" | — |
 | 2.5 #11, 8.4 #5 | Làm luôn trang Lịch sử bán hàng (`/history`) trong cụm 2 | Trước để bước 10 |
 | 2.6 #5 | Seller tự kiểm tra khách của mình đã vào Team chưa | — |
@@ -134,7 +131,31 @@ Việc cụm 1 để lại cho cụm 2:
 | 10.1 #2 | Admin xem mọi thứ như Owner, không bán (trừ bán thử). Kết toán vẫn theo xlsx: chỉ xem khi Owner duyệt | — |
 | 10.1 #15 | Chỉ giới hạn thao tác **có gọi ChatGPT**. Seller/Admin: mời, mời lại, gia hạn có mời lại, mua lại có mời lại, đổi email, gỡ: mặc định **3 lần mỗi phút**, mỗi người, mỗi loại thao tác. Kiểm tra đã vào Team: **1 lần mỗi 5 phút** mỗi Team (như cụm 1). Thao tác chỉ đổi DB (gia hạn khách còn trong Team, mua lại khách còn trong Team, tra cứu) không giới hạn. Owner chỉnh trong Cài đặt, Owner không bị giới hạn | — |
 
+**Quyết định sau review đợt 4 (chủ dự án chốt 2026-12-09):** các mục cũ của `van-de.md` §1–§4, §6.
+
+1. **Gỡ thất bại nhiều lần (van-de §1 cũ):** không làm bộ đếm, giãn cách hay nút xử lý tay, để logic đơn giản. Mỗi lần gỡ vẫn thử tối đa 2 lần. Lúc mời mà gỡ bớt chỗ không được thì báo khách là Team đầy (`team_full_on_chatgpt`); tự chọn Team thì thử Team khác. Lượt dọn tự động vẫn thử lại như cũ.
+2. **Server tắt hoặc sập giữa chừng (van-de §2 cũ):**
+   - Tắt bình thường: dừng lịch dọn, không nhận job mới, chờ job đang chạy tối đa 30 giây rồi mới đóng ChatGPT và DB.
+   - Sập đột xuất: job bị ghi "bị ngắt" khi khởi động lại, coi là không thành công. Lượt quét sau sửa trạng thái chỗ (đã gỡ mà DB chưa ghi thì khách thành "Mất chỗ", bấm Gỡ lại là xong).
+   - Đã mời mà DB chưa ghi: lần bấm Mời lại mà ChatGPT báo "đã là thành viên" được ghi là khách (nhật ký còn dòng bắt đầu mà không có dòng kết quả, xử lý như "chưa rõ kết quả"). Chưa bấm lại thì dọn tự động gỡ như người lạ.
+3. **Khách leo quyền đã gỡ (van-de §3 cũ):** Mời lại như khách thường. Hệ thống chưa có chức năng cấm khách; khi có thì khách bị cấm không Mời lại được.
+4. **Một thao tác mỗi lúc trên một khách:** đang chạy Gỡ hoặc Mời lại thì người khác bấm Gỡ, Mời lại hay Hủy bảo lưu đều bị từ chối, báo thao tác gì đang chạy và đã chạy bao lâu. Chính người đó bấm lại đúng thao tác cũ thì nhận lại job đang chạy.
+   - **Không bao giờ chặn vô hạn** (chốt 2026-12-09): chỉ xét job đang chạy thật trong backend, không đọc DB. Mọi chỗ có thể treo đều có giới hạn thời gian: ChatGPT (sẵn có), câu SQL 30 giây, chờ kết nối DB 10 giây, chờ khóa 20 phút. **Không tự bỏ chặn sau X phút**, vì bỏ chặn sẽ mở lại lỗi 6.1 và 6.4. Job khách chạy quá 30 phút (chỉ có thể do lỗi code) thì Owner nhận cảnh báo khẩn; khởi động lại backend là hết chặn.
+5. **Lỗi review đợt 4 (van-de §6 cũ) và lỗi giao diện (van-de §4 cũ):** đã sửa, chi tiết ở `trien-khai/2026-12-09-cum-2.md` mục 11.
+6. **Quét và dọn cùng một Team cùng lúc (van-de §2 cũ, chốt 2026-12-09):** giữ nguyên, không chặn. Hai job có thể cùng gỡ một người, lệnh thứ hai thừa (ChatGPT trả 404, hệ thống hiểu là đã gỡ). Thừa lệnh gọi không sao, miễn không hại hay hỏng dữ liệu.
+
 ## 3. Đã làm
+
+### Cụm 2, đợt 4: Gỡ và Mời lại (2026-12-09)
+
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 10.
+
+- Gỡ từ `/customers` (có xác nhận, chạy nền): gỡ user hoặc hủy lời mời; không thấy trên ChatGPT thì chỉ ghi "Đã gỡ" sau khi đọc đủ 2 danh sách. Gỡ trước hạn thì bảo lưu phần còn lại. ChatGPT từ chối thì khách giữ nguyên; không rõ kết quả (backend sập giữa chừng, ChatGPT không trả lời) thì màn hình nói "chưa rõ", khách vẫn ghi đang bán, bấm Gỡ lại không bị trùng (2.5 #1–#5, cum-2 mục 13).
+- Mời lại: hạn = lúc bấm + ngày bảo lưu, không tính lượt; Team cũ đầy thì sang Team khác thành member mới nối member cũ (2.5 #6–#8). Mời lại cả khách còn hạn mà lời mời đã mất.
+- Owner hủy ngày bảo lưu, bắt buộc lý do (2.5 #10). Owner mời lại khách của Seller thì khách chuyển sang Owner.
+- Seller chỉ thao tác khách của mình; Admin chỉ khi được bật bán thử. Giới hạn 3 lần mỗi phút.
+- Migration 0014: thêm 2 loại job. Trước đợt này đã sửa 4 lỗi review của đợt 2.
+- Sau review đợt 4 (mục 11): một thao tác mỗi lúc trên một khách; tắt server chờ job xong; lời mời dở dang khi sập được nhận lại; nút Mời lại ẩn khi khách đã có dòng kế tiếp; hộp Mời lại không liệt kê Team tạm dừng; sửa "Đã lưu." ở Cài đặt và id của Dialog.
 
 ### Cụm 2, đợt 3: Danh sách khách hàng (2026-12-09)
 
