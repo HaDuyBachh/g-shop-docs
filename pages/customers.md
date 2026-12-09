@@ -1,9 +1,9 @@
 # Khách hàng (`/customers`)
 
-- **Ai dùng:** Owner: mọi khách. Seller: chỉ khách của mình (lọc ở backend). Admin: xem mọi khách, không xuất; Gỡ / Mời lại chỉ khách của mình khi được bật bán thử.
+- **Ai dùng:** Owner: mọi khách. Seller: chỉ khách của mình (lọc ở backend). Admin: xem mọi khách, không xuất; Gỡ, Mời lại, Gia hạn, Mua lại chỉ khách của mình khi được bật bán thử.
 - **Đặc tả:** xlsx 2.1–2.6; 1.3 (Mua lại); 4.2 (nút xin chuyển quyền); 10.1 #2. Docs `11` §2, §3, §5. (`zz_bach_docs/claude-docs/`)
 - **Route con (sẽ có):** `/customers/[memberId]`: chi tiết 1 chỗ (1 email trong 1 Team), lịch sử sử dụng, lượt bán.
-- **Backend:** Module `customers` (danh sách, xuất, kiểm tra đã vào Team, Gỡ, Hủy bảo lưu); Mời lại chạy ở module `invites` (dùng chung luồng Mời). Gia hạn, mua lại, đổi email: các đợt sau của cụm 2.
+- **Backend:** Module `customers` (danh sách, xuất, kiểm tra đã vào Team, Gỡ, Hủy bảo lưu); Mời lại, Gia hạn, Mua lại chạy ở module `invites` (dùng chung luồng Mời). Đổi email: đợt 7 của cụm 2.
 - **Bảng DB:** `members` (đổi email / đổi Team = member mới, `previous_member_id`), `member_stints`, `member_events`, `sales`, `audit_log`, `approval_requests`, `removed_reasons`; mẫu COPY NỘI DUNG ở `app_settings.copy_template`.
 
 ## Đã có (cụm 2 đợt 3, 2026-12-09)
@@ -29,9 +29,26 @@ Cột **Thao tác** (Owner mọi dòng; Seller dòng của mình; Admin dòng c�
 - **Hủy bảo lưu** (2.5 #10, chỉ Owner): bắt buộc lý do; sau đó khách chỉ Mua lại được.
 - Kết quả hiện ở dòng và ở khung trên bảng (tới khi bấm Đóng). Giới hạn 3 lần mỗi phút cho Seller, Admin.
 
+## Đã có (cụm 2 đợt 5, 2026-12-09)
+
+Thêm vào cột **Thao tác** (cùng quyền như Gỡ, Mời lại):
+
+- **Gia hạn** (2.3): hiện khi khách chưa hết hạn (kể cả không thời hạn) hoặc đã gỡ còn bảo lưu.
+- **Mua lại** (1.3): hiện khi khách hết hạn còn trong danh sách bán, hoặc đã gỡ không còn bảo lưu.
+- Hộp xác nhận:
+  - chọn 30 ngày, 365 ngày hoặc tự nhập 1–3650;
+  - xem trước hạn mới;
+  - khách đã gỡ thì chọn Team (Team cũ, đầy thì tự chọn Team khác; hoặc một Team khác);
+  - Owner bán khách của người khác thì báo trước khách sẽ chuyển sang Owner.
+- Khách còn trong Team: chỉ đổi hạn (Gia hạn: hạn cũ + số ngày; Mua lại: lúc bấm + số ngày), không gọi ChatGPT.
+- Khách đã gỡ, hoặc còn bán mà "Không thấy trên ChatGPT": mời lại trước, mời được mới đổi hạn và tính lượt. Gia hạn khách đã gỡ: lúc bấm + bảo lưu + số ngày.
+- Mỗi lần xong = 1 lượt cho người bấm. Bấm 2 lần chỉ 1 lượt. Thất bại hoặc chưa rõ kết quả: không tính lượt, hạn giữ nguyên.
+- Khách vừa hết hạn đúng lúc bấm Gia hạn thì báo "Khách đã hết hạn: dùng Mua lại" và tải lại danh sách.
+- Chỉ phần có mời lại mới tính giới hạn 3 lần mỗi phút.
+
 ## Sẽ có
 
-- Gia hạn, Mua lại (nút ở nhãn Hết hạn và Đã gỡ không còn bảo lưu), Đổi email
+- Đổi email
 - Lịch sử sử dụng của từng khách (`/customers/[memberId]`)
 - Gửi yêu cầu chuyển quyền quản lý
 - Cảnh báo Seller chưa khai email quản lý ở trang Người bán (2.2 #5)

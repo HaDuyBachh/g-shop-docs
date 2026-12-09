@@ -34,7 +34,7 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 1. **Adapter ChatGPT** trong backend (mục 4.1). Test bằng `chatgpt-fake`.
 2. **Ghi nhật ký thao tác** (mục 4.2): hàm dùng chung, ghi "đang làm" trước khi gọi ChatGPT. Bổ sung luôn nhật ký cho các thao tác Team đã có.
 3. **Cụm 1: Kiểm tra, đối chiếu, dọn tự động** (2.6, 3.2, 7.1, 8.3). Xem mục 2.1. **Xong** (2026-12-08), xem mục 3.
-4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. Đợt 1–4 **xong** 2026-12-09 (nền, Mời, Danh sách khách, Gỡ và Mời lại), xem mục 3.
+4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. Đợt 1–5 **xong** 2026-12-09 (nền, Mời, Danh sách khách, Gỡ và Mời lại, Gia hạn và Mua lại), xem mục 3. Còn đợt 6–8.
 5. *(gộp vào cụm 2)*
 6. *(gộp vào cụm 1)*
 7. **Kết toán** (5.1–5.4).
@@ -145,6 +145,16 @@ Việc cụm 1 để lại cho cụm 2:
 6. **Quét và dọn cùng một Team cùng lúc (van-de §2 cũ, chốt 2026-12-09):** giữ nguyên, không chặn. Hai job có thể cùng gỡ một người, lệnh thứ hai thừa (ChatGPT trả 404, hệ thống hiểu là đã gỡ). Thừa lệnh gọi không sao, miễn không hại hay hỏng dữ liệu.
 
 ## 3. Đã làm
+
+### Cụm 2, đợt 5: Gia hạn và Mua lại (2026-12-09)
+
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 14.
+
+- Nút Gia hạn (khách còn hạn, không thời hạn, hoặc đã gỡ còn bảo lưu) và Mua lại (khách hết hạn, hoặc đã gỡ hết bảo lưu) ở `/customers`. Chọn 30 / 365 ngày hoặc tự nhập 1–3650, xem trước hạn mới (2.3, 1.3).
+- Khách còn trong Team: chỉ đổi hạn, không gọi ChatGPT, không tính giới hạn bấm. Gia hạn = hạn cũ + số ngày; Mua lại = lúc bấm + số ngày (2.3 #1, #12; 1.3 #1).
+- Khách đã gỡ: mời lại vào Team cũ, đầy thì Team khác (member mới nối member cũ), hoặc Team người bán chọn. Gia hạn = lúc bấm + bảo lưu + số ngày (2.3 #2–#3; 1.3 #2–#3). Khách còn bán mà không thấy trên ChatGPT thì mời lại vào Team cũ trước.
+- Một lượt `renew` / `rebuy` cho người bấm, chỉ khi xong; bấm 2 lần hoặc gửi lại chỉ 1 lượt (1.3 #4–#5, 2.3 #5, #10). Bấm nhầm nút thì báo nút đúng (2.3 #7). Owner bán khách của Seller thì khách chuyển sang Owner, không báo Seller. Admin bán thử là lượt thử nghiệm.
+- Hủy email nhắc hạn đang chờ theo hạn cũ (2.3 #9). Migration 0016: thêm 2 loại job.
 
 ### Cụm 2, đợt 4: Gỡ và Mời lại (2026-12-09)
 
@@ -325,7 +335,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 ### 4.4 Quản lý member (xlsx 2.1–2.6) — trang `/customers`, trang Team
 
 - **Nhãn hạn** (2.1): Còn hạn (xanh) / Sắp hết hạn ≤ 7 ngày, Owner chỉnh mốc (cam) / Hết hạn (đỏ, nút Mua lại) / Đã gỡ (xám, kèm lý do, số ngày bảo lưu và nút Mời lại) / Không thời hạn (dữ liệu cũ, không bao giờ bị gỡ vì hết hạn).
-- **Gia hạn** (2.3): chỉ khách còn hạn. Còn trong Team: hạn mới = hạn cũ + N. Đã bị gỡ sớm: mời lại, hạn = lúc mời lại + ngày bảo lưu + N. +1 lượt `renew`, số ngày lượt = N (không gồm bảo lưu). Đọc hạn tại lúc bấm; đã quá hạn thì báo dùng Mua lại. Hủy email nhắc hạn đang chờ theo hạn cũ.
+- **Gia hạn** (2.3): chỉ khách còn hạn. Còn trong Team: hạn mới = hạn cũ + N. Đã bị gỡ sớm: mời lại, hạn = lúc mời lại + ngày bảo lưu + N. +1 lượt `renew`, số ngày lượt = N (không gồm bảo lưu). Đọc hạn tại lúc bấm; đã quá hạn thì báo dùng Mua lại. Hủy email nhắc hạn đang chờ theo hạn cũ. Xong ở cụm 2 đợt 5 (cùng Mua lại 1.3), xem mục 3.
 - **Gỡ** (2.5): có xác nhận. Đã vào Team thì gỡ user, chưa nhận lời mời thì hủy invite. Không thấy trên ChatGPT thì chỉ kết luận "Đã gỡ" sau khi quét **đủ** cả users và invites. Gỡ trước hạn thì lưu `reserved_seconds` = hạn − lúc gỡ. Mỗi lần ở trong Team là một dòng `member_stints`.
 - **Mời lại**: dùng ngày bảo lưu, không tạo lượt. Owner hủy ngày bảo lưu được (bắt buộc lý do).
 - **Đổi email** (2.4): cùng Team, giữ hạn, chủ sở hữu và lượt gốc. Cách lưu: tạo member mới nối với member cũ (bảng quyết định cụm 2, 2026-12-09). Mời email mới trước, thành công mới gỡ email cũ. Gỡ email cũ lỗi thì email cũ thành dòng "Gỡ chưa xong" và tự thử lại. Tối đa 2 lần mỗi chu kỳ hạn (`email_changes_in_cycle`, reset khi gia hạn/mua lại); vượt thì phải gửi yêu cầu cho Owner duyệt. Team đầy thì Seller nhận "Team đã đầy, liên hệ Owner"; Owner có thao tác riêng: gỡ trước rồi mời sau (2.4 #15).
