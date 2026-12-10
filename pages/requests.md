@@ -3,7 +3,7 @@
 - **Ai dùng:** Owner: duyệt hoặc từ chối mọi yêu cầu. Admin: xem mọi yêu cầu, không duyệt (10.1 #6). Seller: gửi và theo dõi yêu cầu của mình (menu ghi "Yêu cầu của tôi").
 - **Đặc tả:** xlsx 4.2 (chuyển quyền), 2.4 #12 (đổi email quá số lần), 5.2 #6 (Admin xin xem kết toán); 10.1 #6. Docs `11` §2. (`zz_bach_docs/claude-docs/`)
 - **Route con:** Không có. Tab trên URL: `?status=closed` (Đã xử lý), mặc định Đang chờ.
-- **Backend:** Module `requests` (yêu cầu và chuyển quyền, gửi thông báo qua module `notifications`).
+- **Backend:** Module `requests` (yêu cầu và chuyển quyền, gửi thông báo qua module `notifications`). Duyệt đổi email gọi job Đổi email của module `invites`.
 - **Bảng DB:** `approval_requests` (một bảng cho cả 3 loại, migration 0012), `user_notifications`, `member_events` (`owner_changed` kèm `request_id`).
 
 ## Quyết định (2026-12-09, cụm 2 đợt 6)
@@ -23,9 +23,17 @@
 - Đang có Gỡ, Mời lại, Gia hạn, Mua lại của một chỗ được chọn thì báo chờ xong, không chuyển gì.
 - Mọi lần gửi, duyệt, từ chối, rút, tự hủy đều ghi nhật ký.
 
+## Đã có (cụm 2 đợt 7, 2026-12-10): yêu cầu đổi email quá số lần
+
+- Seller gửi từ hộp thoại Đổi email ở `/customers` khi khách đã đổi hết số lần của chu kỳ (2.4 #12). Mỗi khách 1 yêu cầu chờ; tự hủy sau 7 ngày như yêu cầu chuyển quyền. *Tự chốt.*
+- Thẻ yêu cầu: email cũ → email mới, Team, người bán (Owner, Admin), người xin, ghi chú.
+- **Owner:** **Đồng ý đổi** thì hệ thống đổi ngay (chạy với quyền Owner, khách vẫn của Seller), thẻ hiện tiến độ rồi kết quả. Team đang đầy thì nút thành **Gỡ email cũ rồi đổi**. Khách đã thay đổi (gỡ, hết hạn, đã đổi) thì chỉ còn Từ chối.
+- Yêu cầu chỉ thành "Đã đồng ý" khi đổi xong; đổi không được thì yêu cầu vẫn chờ, Owner bấm lại hoặc Từ chối. *Tự chốt.*
+- Người xin nhận thông báo khi được đồng ý (bấm vào mở khách với email mới), bị từ chối (kèm lý do) hoặc tự hủy.
+- Admin chỉ xem; Admin bán thử không gửi được yêu cầu này. *Tự chốt.*
+
 ## Chưa làm
 
-- Yêu cầu đổi email quá số lần (cụm 2 đợt 7).
 - Yêu cầu xem kết toán của Admin (cùng kết toán).
 - Số yêu cầu đang chờ trên menu cho Owner (hiện chỉ thấy khi mở trang).
 

@@ -1,9 +1,9 @@
 # Khách hàng (`/customers`)
 
 - **Ai dùng:** Owner: mọi khách. Seller: chỉ khách của mình (lọc ở backend). Admin: xem mọi khách, không xuất; Gỡ, Mời lại, Gia hạn, Mua lại chỉ khách của mình khi được bật bán thử.
-- **Đặc tả:** xlsx 2.1–2.6; 1.3 (Mua lại); 4.2 (nút xin chuyển quyền); 10.1 #2. Docs `11` §2, §3, §5. (`zz_bach_docs/claude-docs/`)
+- **Đặc tả:** xlsx 2.1–2.6 (Đổi email: 2.4); 1.3 (Mua lại); 4.2 (nút xin chuyển quyền); 10.1 #2. Docs `11` §2, §3, §5. (`zz_bach_docs/claude-docs/`)
 - **Route con (sẽ có):** `/customers/[memberId]`: chi tiết 1 chỗ (1 email trong 1 Team), lịch sử sử dụng, lượt bán.
-- **Backend:** Module `customers` (danh sách, xuất, kiểm tra đã vào Team, Gỡ, Hủy bảo lưu); Mời lại, Gia hạn, Mua lại chạy ở module `invites` (dùng chung luồng Mời). Đổi email: đợt 7 của cụm 2.
+- **Backend:** Module `customers` (danh sách, xuất, kiểm tra đã vào Team, Gỡ, Hủy bảo lưu); Mời lại, Gia hạn, Mua lại, Đổi email chạy ở module `invites` (dùng chung luồng Mời).
 - **Bảng DB:** `members` (đổi email / đổi Team = member mới, `previous_member_id`), `member_stints`, `member_events`, `sales`, `audit_log`, `approval_requests`, `removed_reasons`; mẫu COPY NỘI DUNG ở `app_settings.copy_template`.
 
 ## Đã có (cụm 2 đợt 3, 2026-12-09)
@@ -53,9 +53,21 @@ Thêm vào cột **Thao tác** (cùng quyền như Gỡ, Mời lại):
 - Khách được chuyển đi không còn trong danh sách của Seller cũ (kể cả các dòng cũ hơn của khách đó).
 - Owner Gia hạn, Mua lại hoặc Mời lại khách của Seller (kể cả sang Team khác) thì khách thành của Owner, cả dòng "Đã gỡ" ở Team cũ: Seller cũ không còn thấy khách đó.
 
+## Đã có (cụm 2 đợt 7, 2026-12-10)
+
+Nút **Đổi email** trong cột Thao tác (cùng quyền như Gỡ), chỉ hiện khi khách còn bán, chưa hết hạn và chưa chuyển sang dòng khác. Hộp thoại đọc trước số lần đã đổi trong chu kỳ (từ lần bán, gia hạn hoặc mua lại gần nhất) rồi hiện một trong các trường hợp:
+
+- **Đổi ngay:** nhập email mới. Hệ thống mời email mới trước, mời được mới gỡ email cũ. Hạn dùng (đúng tới giờ) và người quản lý giữ nguyên, không tính lượt. Dòng cũ thành "Đã gỡ" lý do "đổi email"; dòng mới hiện ngay.
+- **Hết số lần** (Cài đặt, mặc định 2): Seller gửi yêu cầu kèm ghi chú; Owner đồng ý ở `/requests` thì hệ thống tự đổi. Đã có yêu cầu chờ thì hiện email đang xin và giờ tự hủy. Admin bán thử hết số lần: chỉ Owner đổi tiếp. Owner không bị giới hạn.
+- **Team đầy:** Seller thấy "Team đã đầy, liên hệ Owner". Owner có nút **Gỡ email cũ rồi đổi**: gỡ email cũ trước, mời email mới sau; mời không được thì mời lại email cũ, cả hai hỏng thì Owner nhận cảnh báo khẩn.
+- Email mới trùng email cũ, đã là khách của Team, đang do người khác quản lý, hoặc là email chủ Team: báo ngay trong hộp thoại.
+- Kết quả hiện ở dòng và ở khung trên bảng: đã đổi (kèm ChatGPT đã gỡ email cũ, hủy lời mời cũ, hay chưa gỡ được), chưa đổi (lý do), chưa rõ kết quả (bấm lại, không mời trùng).
+- Gỡ email cũ trên ChatGPT lỗi: dòng cũ hiện "Gỡ chưa xong", Owner nhận cảnh báo, dọn tự động gỡ lại.
+- Một khách đổi quá 3 lần (cả chuỗi) thì Owner nhận cảnh báo ở Tổng quan. Owner đổi email khách của Seller thì khách vẫn của Seller.
+- Tính giới hạn 3 lần mỗi phút như các thao tác gọi ChatGPT khác.
+
 ## Sẽ có
 
-- Đổi email
 - Lịch sử sử dụng của từng khách (`/customers/[memberId]`)
 - Cảnh báo Seller chưa khai email quản lý ở trang Người bán (2.2 #5)
 

@@ -11,6 +11,13 @@
 - Danh sách **Cảnh báo** cho Owner và Admin, khẩn (đỏ) trước: Leo quyền, Gỡ leo quyền thất bại, Mất quyền owner, ChatGPT chặn proxy, Người lạ, Lệch số chỗ (cam). Mỗi dòng: câu mô tả, Team (bấm để mở), giờ, số lần lặp lại. Phân trang ở backend, 50 cảnh báo một trang (mỗi người lạ một cảnh báo nên có thể rất nhiều). Bấm "Đã xem" thì ở lại trang đang xem. Cảnh báo của Team đã ngừng dùng không hiện. "Gỡ leo quyền thất bại" ghi rõ Team đã tự tạm dừng (ChatGPT từ chối) hay vẫn chạy (lỗi kết nối, lượt sau thử lại).
 - Chỉ Owner bấm **Đã xem** để ẩn; lặp lại sau đó thì hiện dòng mới. Seller chỉ thấy lời chào.
 
+## Thêm ở cụm 2 đợt 7 (2026-12-10)
+
+- **Đổi email nhiều lần** (cam, 2.4 #13): một khách đổi email quá 3 lần (cả chuỗi). Ghi email ban đầu, email hiện tại, số lần, người bán. Đổi thêm thì cộng số lần, không thêm dòng.
+- **Chưa gỡ được email cũ** (cam): đổi email xong nhưng email cũ còn trên ChatGPT; lượt dọn sau tự gỡ lại.
+- **Đổi email lỗi, cần xử lý tay** (đỏ): Owner đổi ở Team đầy (gỡ email cũ trước) mà email mới không vào, email cũ cũng không mời lại được, hoặc chưa rõ kết quả, hoặc ChatGPT xong mà chưa lưu được.
+- "Thao tác chạy quá lâu" có thêm loại Đổi email.
+
 ## Sẽ có
 
 - Cảnh báo khẩn cho Owner: nhật ký bị can thiệp, sao lưu quá hạn

@@ -4,7 +4,7 @@
 - **Đặc tả:** xlsx 7.1; 2.1 #2; 2.2; 2.4; 3.3; 9.1; 10.1. (`zz_bach_docs/claude-docs/`)
 - **Route con:** `/settings/proxy` (chỉ Owner đổi, cần mã Google Authenticator), `/settings/backups` (chỉ Owner).
 - **Backend:** Module `settings`; dọn tự động ở module `seats`, chạy trong cùng process với API (chỉ một process).
-- **Bảng DB:** `app_settings` (cột `cleanup_*`, `chatgpt_blocked_*`; giới hạn kiểm tra trong `rate_limits`); chưa có migration: `backups`.
+- **Bảng DB:** `app_settings` (cột `cleanup_*`, `chatgpt_blocked_*`, `max_email_changes`; giới hạn kiểm tra trong `rate_limits`); chưa có migration: `backups`.
 
 ## Đã có (cụm 1, 2026-12-08)
 
@@ -22,9 +22,12 @@
 
 - **Mẫu COPY NỘI DUNG** (2.2, 10.1 #9) trong mục "Kinh doanh": tối đa 5.000 ký tự, chỉ Owner sửa, mọi người bán dùng ngay sau khi lưu. Chỗ tự điền: `{email}`, `{team}`, `{ngay_het_han}`, `{so_ngay_con_lai}`, `{email_quan_ly}`. Để trống = chưa có mẫu.
 
+## Đã có (cụm 2 đợt 7, 2026-12-10)
+
+- **Số lần đổi email mỗi khách trong một chu kỳ** (2.4 #12) trong mục "Kinh doanh": mặc định 2, từ 0 đến 20. Chu kỳ tính lại từ lần bán, gia hạn hoặc mua lại gần nhất. Quá số này Seller phải gửi yêu cầu cho Owner duyệt; 0 = lần nào cũng cần duyệt. Owner không bị giới hạn. Chỉ Owner đổi; Admin thấy ô bị khóa.
+
 ## Sẽ có
 
-- Số lần đổi email mỗi chu kỳ (cột `max_email_changes` đã có)
 - Proxy kết nối ChatGPT: trạng thái (Hoạt động, Lỗi, Bị chặn) cho Owner và Admin xem; đổi proxy chỉ Owner, cần mã Google Authenticator
 - Sao lưu lên Google Drive (chỉ Owner)
 

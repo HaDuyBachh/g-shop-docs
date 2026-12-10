@@ -1,7 +1,7 @@
 # Mời khách (`/invite`)
 
 - **Ai dùng:** Owner, Seller. Admin chỉ khi Owner bật bán thử ở `/sellers/setting` (tự tắt sau 24 giờ); lượt của Admin gắn cờ "Thử nghiệm". Admin luôn thấy mục này trong menu; chưa được bật thì trang báo.
-- **Đặc tả:** xlsx 1.1, 1.2. Quyết định: `../tinh-nang.md` §2.1 (bảng "Quyết định cho cụm 2"), `../trien-khai/2026-12-09-cum-2.md` mục 8.
+- **Đặc tả:** xlsx 1.1, 1.2. Quyết định: `../tinh-nang.md` §2.1 (bảng "Quyết định cho cụm 2"), `../trien-khai/2026-12-09-cum-2.md` mục 3.2.
 - **Route con:** Không có.
 - **Backend:** Module `invites` (`/invites/v1/options`, `/lookup`, `/invites`), job `invite_batch`; dùng `seats.freeOneSeat` và `seats.cleanupAfterInvite`.
 - **Bảng DB:** `members`, `member_stints`, `sales`, `member_events`, `chatgpt_jobs`, `audit_log`, `teams`.

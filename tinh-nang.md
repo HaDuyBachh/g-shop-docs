@@ -117,7 +117,7 @@ Việc cụm 1 để lại cho cụm 2:
 | 2.1 #4 | `removed_reason` lấy từ bảng mã có sẵn trong DB (người bán gỡ, hết hạn, đổi email…); trường hợp đặc biệt thì mã "khác" kèm ghi chú | — |
 | 2.2 #5 | Làm sau | — |
 | 1.1 chung, 1.3 chung, 2.3 #11, 2.5 | Owner gia hạn, mua lại, **mời lại** khách của Seller: không cần duyệt, khách chuyển sang Owner, **không báo** Seller cũ. Giữa các Seller thì phải gửi yêu cầu, Owner duyệt, có thông báo | xlsx: báo Seller cũ |
-| 2.4 #13 | Chuyển sang `van-de.md` §1. Ngưỡng Owner chốt 2026-12-09: một khách đổi email quá 3 lần thì cảnh báo Owner | — |
+| 2.4 #13 | Ngưỡng Owner chốt 2026-12-09: một khách đổi email quá 3 lần thì cảnh báo Owner. Đếm cả chuỗi, không reset khi gia hạn, mỗi chuỗi một cảnh báo đang mở (tự chốt khi làm đợt 7, cần Owner xem lại; trước nằm ở `van-de.md` §1) | — |
 | 2.4, mất kết nối | Chưa rõ email mới đã được mời chưa thì dừng, **không gỡ email cũ**, báo "chưa rõ kết quả, thử lại" | — |
 | 2.5 #11, 8.4 #5 | Làm luôn trang Lịch sử bán hàng (`/history`) trong cụm 2 | Trước để bước 10 |
 | 2.6 #5 | Seller tự kiểm tra khách của mình đã vào Team chưa | — |
@@ -141,14 +141,26 @@ Việc cụm 1 để lại cho cụm 2:
 3. **Khách leo quyền đã gỡ (van-de §3 cũ):** Mời lại như khách thường. Hệ thống chưa có chức năng cấm khách; khi có thì khách bị cấm không Mời lại được.
 4. **Một thao tác mỗi lúc trên một khách:** đang chạy Gỡ hoặc Mời lại thì người khác bấm Gỡ, Mời lại hay Hủy bảo lưu đều bị từ chối, báo thao tác gì đang chạy và đã chạy bao lâu. Chính người đó bấm lại đúng thao tác cũ thì nhận lại job đang chạy.
    - **Không bao giờ chặn vô hạn** (chốt 2026-12-09): chỉ xét job đang chạy thật trong backend, không đọc DB. Mọi chỗ có thể treo đều có giới hạn thời gian: ChatGPT (sẵn có), câu SQL 30 giây, chờ kết nối DB 10 giây, chờ khóa 20 phút. **Không tự bỏ chặn sau X phút**, vì bỏ chặn sẽ mở lại lỗi 6.1 và 6.4. Job khách chạy quá 30 phút (chỉ có thể do lỗi code) thì Owner nhận cảnh báo khẩn; khởi động lại backend là hết chặn.
-5. **Lỗi review đợt 4 (van-de §6 cũ) và lỗi giao diện (van-de §4 cũ):** đã sửa, chi tiết ở `trien-khai/2026-12-09-cum-2.md` mục 11.
+5. **Lỗi review đợt 4 (van-de §6 cũ) và lỗi giao diện (van-de §4 cũ):** đã sửa, chi tiết ở `trien-khai/2026-12-09-cum-2.md` mục 2.2.
 6. **Quét và dọn cùng một Team cùng lúc (van-de §2 cũ, chốt 2026-12-09):** giữ nguyên, không chặn. Hai job có thể cùng gỡ một người, lệnh thứ hai thừa (ChatGPT trả 404, hệ thống hiểu là đã gỡ). Thừa lệnh gọi không sao, miễn không hại hay hỏng dữ liệu.
 
 ## 3. Đã làm
 
+### Cụm 2, đợt 7: Đổi email (2026-12-10)
+
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 3.7. Migration 0017.
+
+- Nút Đổi email ở `/customers` cho khách còn bán, chưa hết hạn. Email mới thành khách mới cùng Team, nối khách cũ, giữ đúng giờ hết hạn và người quản lý, không tạo lượt. Khách cũ thành "Đã gỡ" lý do "đổi email" (2.4 #1, #9).
+- Mời email mới trước, được mới gỡ email cũ; gỡ email cũ lỗi thì "Gỡ chưa xong", báo Owner, dọn tự động gỡ lại. Chưa rõ email mới đã được mời chưa thì không đụng email cũ (2.4 #1, #5–#8).
+- Email mới trùng, đã là khách của Team, đang do người khác quản lý, hoặc là email chủ Team: báo ngay, không gọi ChatGPT (2.4 #2, #3).
+- Tối đa N lần mỗi chu kỳ hạn (Cài đặt, mặc định 2). Vượt thì Seller gửi yêu cầu, Owner duyệt ở `/requests` là hệ thống đổi luôn; Owner không bị giới hạn (2.4 #12).
+- Team đầy: Seller thấy "Team đã đầy, liên hệ Owner"; Owner gỡ email cũ trước rồi mời email mới, không được thì mời lại email cũ, cả hai hỏng thì cảnh báo khẩn (2.4 #11, #15).
+- Một khách đổi email quá 3 lần (cả chuỗi) thì cảnh báo Owner ở Tổng quan (2.4 #13).
+- Hủy email nhắc hạn đang chờ của email cũ.
+
 ### Cụm 2, đợt 6: Yêu cầu chuyển quyền và thông báo (2026-12-09)
 
-Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 15. Không có migration.
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 3.6. Không có migration.
 
 - Seller xin chuyển quyền một email: ở `/requests` hoặc từ kết quả tra cứu, kết quả mời ở `/invite`. Mỗi email 1 yêu cầu chờ; không ai khác quản lý thì không cần xin; Seller không thấy ai đang quản lý (4.2 #2, #3, #7).
 - Trang `/requests`: Owner chọn chỗ rồi Đồng ý, hoặc Từ chối kèm lý do; Admin chỉ xem; Seller theo dõi và rút yêu cầu của mình. Tab Đang chờ / Đã xử lý (4.2 #4–#6).
@@ -160,7 +172,7 @@ Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 15. Không có migration.
 
 ### Cụm 2, đợt 5: Gia hạn và Mua lại (2026-12-09)
 
-Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 14.
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 3.5.
 
 - Nút Gia hạn (khách còn hạn, không thời hạn, hoặc đã gỡ còn bảo lưu) và Mua lại (khách hết hạn, hoặc đã gỡ hết bảo lưu) ở `/customers`. Chọn 30 / 365 ngày hoặc tự nhập 1–3650, xem trước hạn mới (2.3, 1.3).
 - Khách còn trong Team: chỉ đổi hạn, không gọi ChatGPT, không tính giới hạn bấm. Gia hạn = hạn cũ + số ngày; Mua lại = lúc bấm + số ngày (2.3 #1, #12; 1.3 #1).
@@ -170,9 +182,9 @@ Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 14.
 
 ### Cụm 2, đợt 4: Gỡ và Mời lại (2026-12-09)
 
-Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 10.
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 3.4.
 
-- Gỡ từ `/customers` (có xác nhận, chạy nền): gỡ user hoặc hủy lời mời; không thấy trên ChatGPT thì chỉ ghi "Đã gỡ" sau khi đọc đủ 2 danh sách. Gỡ trước hạn thì bảo lưu phần còn lại. ChatGPT từ chối thì khách giữ nguyên; không rõ kết quả (backend sập giữa chừng, ChatGPT không trả lời) thì màn hình nói "chưa rõ", khách vẫn ghi đang bán, bấm Gỡ lại không bị trùng (2.5 #1–#5, cum-2 mục 13).
+- Gỡ từ `/customers` (có xác nhận, chạy nền): gỡ user hoặc hủy lời mời; không thấy trên ChatGPT thì chỉ ghi "Đã gỡ" sau khi đọc đủ 2 danh sách. Gỡ trước hạn thì bảo lưu phần còn lại. ChatGPT từ chối thì khách giữ nguyên; không rõ kết quả (backend sập giữa chừng, ChatGPT không trả lời) thì màn hình nói "chưa rõ", khách vẫn ghi đang bán, bấm Gỡ lại không bị trùng (2.5 #1–#5, cum-2 mục 2.2–2.3).
 - Mời lại: hạn = lúc bấm + ngày bảo lưu, không tính lượt; Team cũ đầy thì sang Team khác thành member mới nối member cũ (2.5 #6–#8). Mời lại cả khách còn hạn mà lời mời đã mất.
 - Owner hủy ngày bảo lưu, bắt buộc lý do (2.5 #10). Owner mời lại khách của Seller thì khách chuyển sang Owner, kể cả các dòng cũ hơn của khách (dòng ở Team cũ); Gia hạn, Mua lại cũng vậy (sửa 2026-12-09).
 - Seller chỉ thao tác khách của mình; Admin chỉ khi được bật bán thử. Giới hạn 3 lần mỗi phút.
@@ -181,7 +193,7 @@ Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 10.
 
 ### Cụm 2, đợt 3: Danh sách khách hàng (2026-12-09)
 
-Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 9.
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 3.3.
 
 - Trang `/customers`: phân trang ở backend, nhãn hạn theo mốc trong Cài đặt, lọc theo email, Team, người bán, đã vào hay chưa, nhóm hạn dùng. Seller chỉ thấy khách của mình, Admin chỉ xem (2.1, 10.1 #2).
 - COPY EMAIL, COPY NỘI DUNG; Owner soạn mẫu ở Cài đặt (2.2 #1–4).
@@ -191,7 +203,7 @@ Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 9.
 
 ### Cụm 2, đợt 2: Mời và tra cứu (2026-12-09)
 
-Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 8.
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 3.2.
 
 - Trang `/invite`: tra cứu email (chỉ đọc DB), mời 1–20 email chạy nền, tự chọn Team hoặc chọn sẵn, gói 30/365/tự nhập, kết quả từng email. Luật 1.1 #3–#7, #10, #11, #13, #14.
 - ChatGPT báo đầy mà DB còn chỗ: gỡ ngay 1 người chiếm chỗ, mời khách, rồi dọn cả Team ở nền.
@@ -350,7 +362,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 - **Gia hạn** (2.3): chỉ khách còn hạn. Còn trong Team: hạn mới = hạn cũ + N. Đã bị gỡ sớm: mời lại, hạn = lúc mời lại + ngày bảo lưu + N. +1 lượt `renew`, số ngày lượt = N (không gồm bảo lưu). Đọc hạn tại lúc bấm; đã quá hạn thì báo dùng Mua lại. Hủy email nhắc hạn đang chờ theo hạn cũ. Xong ở cụm 2 đợt 5 (cùng Mua lại 1.3), xem mục 3.
 - **Gỡ** (2.5): có xác nhận. Đã vào Team thì gỡ user, chưa nhận lời mời thì hủy invite. Không thấy trên ChatGPT thì chỉ kết luận "Đã gỡ" sau khi quét **đủ** cả users và invites. Gỡ trước hạn thì lưu `reserved_seconds` = hạn − lúc gỡ. Mỗi lần ở trong Team là một dòng `member_stints`.
 - **Mời lại**: dùng ngày bảo lưu, không tạo lượt. Owner hủy ngày bảo lưu được (bắt buộc lý do).
-- **Đổi email** (2.4): cùng Team, giữ hạn, chủ sở hữu và lượt gốc. Cách lưu: tạo member mới nối với member cũ (bảng quyết định cụm 2, 2026-12-09). Mời email mới trước, thành công mới gỡ email cũ. Gỡ email cũ lỗi thì email cũ thành dòng "Gỡ chưa xong" và tự thử lại. Tối đa 2 lần mỗi chu kỳ hạn (`email_changes_in_cycle`, reset khi gia hạn/mua lại); vượt thì phải gửi yêu cầu cho Owner duyệt. Team đầy thì Seller nhận "Team đã đầy, liên hệ Owner"; Owner có thao tác riêng: gỡ trước rồi mời sau (2.4 #15).
+- **Đổi email** (2.4): **đã làm** ở cụm 2 đợt 7 (mục 3). Số lần mỗi chu kỳ đếm dọc chuỗi `previous_member_id` từ lần bán, gia hạn hoặc mua lại gần nhất (không có cột `email_changes_in_cycle`); giới hạn ở `app_settings.max_email_changes`.
 - **Kiểm tra đã vào Team** (2.6): chỉ `/users` chứng minh "Đã vào". Quét không đủ thì "Chưa kiểm tra được". Seller/Admin mỗi Team tối đa 1 lần / 5 phút (Owner chỉnh), Owner không giới hạn. Cập nhật `seat_state`, `seat_checked_at`, lưu `chatgpt_member_id`.
 - Seller chỉ thấy và thao tác member của mình: **lọc ở backend**.
 
@@ -365,7 +377,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 - Chỉ Owner tạo, khóa Seller, đặt lại mật khẩu, đổi vai trò, tạo Admin. Không xóa Seller đã có dữ liệu, chỉ khóa. Khóa thì đăng xuất mọi phiên.
 - Đặt lại mật khẩu: đăng xuất mọi nơi, bắt đổi mật khẩu lần đăng nhập sau (`must_change_password`).
 - Owner bật bán thử cho Admin 24 giờ.
-- Chuyển quyền: **đã làm** ở cụm 2 đợt 6 (mục 3). Bảng `approval_requests` (migration 0012) dùng chung cho đổi email quá số lần (đợt 7) và Admin xin xem kết toán.
+- Chuyển quyền: **đã làm** ở cụm 2 đợt 6 (mục 3). Bảng `approval_requests` (migration 0012) dùng chung cho đổi email quá số lần (đã làm ở đợt 7) và Admin xin xem kết toán.
 
 ### 4.7 Kết toán (xlsx 5.1–5.5) — trang `/settlements`
 
