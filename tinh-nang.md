@@ -37,11 +37,12 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. **Xong** 2026-12-10, cả 8 đợt (nền, Mời, Danh sách khách, Gỡ và Mời lại, Gia hạn và Mua lại, Yêu cầu chuyển quyền và thông báo, Đổi email, Lịch sử bán hàng), xem mục 3. Còn treo: 2.2 #5, các quyết định tự chốt chờ Owner xem lại (`trien-khai/2026-12-09-cum-2.md` mục 4).
 5. *(gộp vào cụm 2)*
 6. *(gộp vào cụm 1)*
-7. **Kết toán** (5.1–5.4).
-8. **Seller, chuyển quyền, yêu cầu duyệt** (4.1, 4.2). Chuyển quyền (4.2) đã làm ở cụm 2 đợt 6; còn quản lý Seller (4.1).
-9. **Tài khoản: TOTP, đổi mật khẩu**, phiên đăng nhập (8.2). Có thể làm sớm hơn, nhưng phải xong trước Proxy (3.3) vì đổi proxy cần mã TOTP.
-10. **Email nhắc hạn** (6.1), **Nhật ký: xem và truy vết** (8.4), **Tổng quan** (cảnh báo).
-11. **Sao lưu** (9.1), triển khai (sheet 12), nghiệm thu (sheet 11).
+7. **Cụm 3: Kết toán** (5.1 #16 #17, 5.2–5.4).
+8. **Cụm 4: Tài khoản, Seller, Proxy** (4.1, 2.2 #5, 8.2, 3.3). TOTP trước đổi proxy.
+9. **Cụm 5: Gmail, nhắc hạn, nhật ký** (6.1, 3.1 #10, 8.1 phần xem, 8.4, 8.5).
+10. **Cụm 6: Sao lưu, chuyển dữ liệu, chạy thật** (9.1, 9.2, 5.5, sheet 12, nghiệm thu sheet 11).
+
+Cụm 3–6 thiết kế 2026-12-10, chia đợt ở `trien-khai/2026-12-10-cac-cum-con-lai.md`. Chỉ làm những gì có trong xlsx; Tổng quan không thêm số khách sắp hết hạn hay lượt chưa kết toán (sheet không có).
 
 ### 2.1 Hai cụm tiếp theo (chốt 2026-12-08)
 
@@ -442,7 +443,7 @@ Mỗi module mới phải tự kiểm tra ở backend, theo bảng 10.1. Điểm
 
 ### 4.13 Tổng quan (`/dashboard`)
 
-Đã có (cụm 1): danh sách cảnh báo leo quyền, gỡ leo quyền thất bại, mất quyền owner, bị chặn, người lạ, lệch số chỗ. Còn lại: nhật ký bị can thiệp, sao lưu quá hạn, token sắp hết hạn, proxy lỗi/bị chặn, Gmail mất kết nối; số khách sắp hết hạn, lượt chưa kết toán.
+Đã có (cụm 1): danh sách cảnh báo leo quyền, gỡ leo quyền thất bại, mất quyền owner, bị chặn, người lạ, lệch số chỗ. Còn lại (theo sheet): nhật ký bị can thiệp, sao lưu quá hạn, token sắp hết hạn, proxy lỗi/bị chặn, Gmail mất kết nối, thiết bị mới.
 
 ## 5. Bảng DB còn thiếu
 
