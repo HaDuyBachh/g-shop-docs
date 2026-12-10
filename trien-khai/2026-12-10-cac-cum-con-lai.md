@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 3 | **Kết toán** | 5.1 #16 #17, 5.2, 5.3, 5.4 | Lượt bán đã ghi đủ từ cụm 2; là căn cứ tính tiền, nhiều dòng nghiệm thu nhất (11 #2–15, #21) |
 | 4 | **Tài khoản, Seller, Proxy** | 4.1, 2.2 #5, 8.2, 3.3 | Không cần dịch vụ ngoài. TOTP phải có trước đổi proxy (3.3 #1) |
-| 5 | **Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký** | 6.1, 8.1 (phần xem), 8.4, 8.5 | Nhắc hạn cần Gmail của shop; trang nhật ký cần đủ các thao tác đã ghi từ cụm 1–4 |
+| 5 | **Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký** | 6.1 (trừ kết nối Gmail), 8.1 (phần xem), 8.4, 8.5 | Chưa dùng Gmail: nhắc hạn làm đủ, chưa gửi thật. Trang nhật ký cần đủ các thao tác đã ghi từ cụm 1–4 |
 | 6 | **Sao lưu, chuyển dữ liệu, chạy thật** | 9.1, 9.2, 5.5, 12, 11 | Làm cuối: cần server mới và mọi tính năng đã xong để nghiệm thu |
 
 Việc ngoài sheet đã có trong ghi chú cũ, **bỏ khỏi kế hoạch**: số khách sắp hết hạn và số lượt chưa kết toán ở Tổng quan (`tinh-nang.md` §4.13). Tổng quan chỉ thêm các cảnh báo sheet có nói.
@@ -57,17 +57,25 @@ Migration dự kiến: chỗ lưu proxy đã mã hóa và trạng thái; thêm l
 
 ## 4. Cụm 5: Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký
 
-Chỉ gồm 4 phần này (Owner chốt 2026-12-10). Bảng đã có từ migration 0006: `email_settings`, `email_templates`, `email_queue` (`dedupe_key`), `email_events`. Nhật ký: `audit_log` (hash chain), `access_log`, `login_events`, `stranger_sightings`.
+Chỉ gồm 4 phần này (Owner chốt 2026-12-10). **Chưa dùng Gmail** (Owner chốt 2026-12-10): nhắc hạn làm đủ, chỉ chưa gửi thật.
+
+Bảng đã có từ migration 0006: `email_settings`, `email_templates`, `email_queue` (`dedupe_key`), `email_events`. Nhật ký: `audit_log` (hash chain), `access_log`, `login_events`, `stranger_sightings`.
+
+**Cách làm khi chưa có Gmail:**
+- Phần gửi nằm sau một lớp trung gian (giống adapter ChatGPT và `chatgpt-fake`). Có 2 bản: hộp thư giả cho local và test (lưu thư đã "gửi" để xem), và "chưa kết nối" cho server thật.
+- "Chưa kết nối Gmail" xử lý **đúng như "Gmail mất kết nối"** (6.1 #9): tạm ngừng gửi, email chờ vẫn nằm trong hàng chờ, màn hình hiện "Chưa kết nối Gmail, đang tạm ngừng gửi". Không có cảnh báo mỗi ngày cho trạng thái này.
+- Khi bật Gmail: chỉ gửi email trúng mốc hôm đó, không gửi dồn các mốc đã qua (6.1 #8). Email chờ của những ngày trước bị hủy với lý do "quá ngày gửi".
+- Gửi thử (6.1 #11) chạy được với hộp thư giả; trên server thật thì báo chưa kết nối.
+- Trong lúc chưa có Gmail, Seller nhắc khách bằng nút COPY NỘI DUNG (2.2).
 
 | Đợt | Nội dung | xlsx |
 |---|---|---|
-| 1 | **Nhắc hạn**: kết nối Gmail của shop (Owner cấp quyền một lần, nút ngắt, hiện Gmail đang dùng; mất kết nối thì tạm ngừng gửi, giữ email chờ, cảnh báo Owner và Admin). Mẫu email (chỉ Owner, có biến, xem trước), gửi thử. Quét 0h, gửi từ 8h, mốc mặc định 7 và 2 ngày; mỗi member × mốc × hạn chỉ 1 email; bỏ email chờ khi gia hạn, gỡ, đổi email (nối các chỗ cụm 2 đã để sẵn); thử lại 15 phút × 3; quá 500 email/ngày dời sang hôm sau; không gửi bù mốc đã qua; không gửi khách đã quá hạn | 6.1 #1–13 |
+| 1 | **Nhắc hạn**: lớp gửi thư (hộp thư giả, "chưa kết nối"). Mẫu email (chỉ Owner, có biến, xem trước), gửi thử. Quét 0h, gửi từ 8h, mốc mặc định 7 và 2 ngày; mỗi member × mốc × hạn chỉ 1 email; bỏ email chờ khi gia hạn, gỡ, đổi email (nối các chỗ cụm 2 đã để sẵn); thử lại 15 phút × 3; quá 500 email/ngày dời sang hôm sau; không gửi bù mốc đã qua; không gửi khách đã quá hạn; chưa kết nối thì tạm ngừng | 6.1 #1–11, #13 |
 | 2 | **Hàng chờ**: lọc theo trạng thái, email, Team, ngày; chọn nhiều để gửi ngay / hủy (chỉ email chưa gửi hoặc gửi lỗi); xem lý do thất bại và gửi lại; thống kê; quét thủ công. Owner và Admin, Seller không có menu | 6.1 #6 #14–16, 10.1 #8 |
 | 3 | **Lịch sử hệ thống** `/logs` (Owner, Admin): lọc theo ngày, người, loại, Team, email, kết quả, IP; xem 1 dòng tổng rồi mở từng bước con; truy vết theo email và theo người (cả lần đăng nhập); bộ lọc nhanh "bất thường"; bộ lọc "Hoạt động của Admin"; xuất Excel theo bộ lọc. Việc xem và xuất cũng được ghi | 8.1 #4 #5 #12, 8.4 #1–4, #6, 10.1 #11 |
-| 4 | **Bảo vệ nhật ký**: mỗi ngày gửi mã kiểm tra mới nhất ra ngoài (email Owner; Drive ở cụm 6), phát hiện "Nhật ký bị can thiệp"; chi tiết kết nối ChatGPT giữ 90 ngày, nhật ký thao tác giữ tối thiểu 2 năm; ổ đĩa trên 80% thì cảnh báo, không tự xóa | 8.5 #1 #3 #4 |
+| 4 | **Bảo vệ nhật ký**: mỗi ngày lưu mã kiểm tra mới nhất (để gửi ra ngoài khi có Gmail hoặc Drive ở cụm 6), kiểm tra lại chuỗi và phát hiện "Nhật ký bị can thiệp" trên web; chi tiết kết nối ChatGPT giữ 90 ngày, nhật ký thao tác giữ tối thiểu 2 năm; ổ đĩa trên 80% thì cảnh báo, không tự xóa | 8.5 #1 (phần trên máy chủ), #3, #4 |
 
 **Cần Owner chốt:**
-- Gửi email qua Gmail API (OAuth2) như ghi chú cũ, hay SMTP với mật khẩu ứng dụng (sheet chỉ nói "Owner đăng nhập Gmail và cấp quyền gửi thư một lần", nghiêng về OAuth2).
 - Tối đa bao nhiêu mốc nhắc (ghi chú cũ ghi 4, sheet không nói).
 
 ## 5. Cụm 6: Sao lưu, chuyển dữ liệu, chạy thật
@@ -83,10 +91,13 @@ Chỉ gồm 4 phần này (Owner chốt 2026-12-10). Bảng đã có từ migrat
 - Đợt 3 phụ thuộc server mới (`tinh-nang.md` bảng "Chặn bởi": Server mới) và tên miền.
 - Chia nhỏ file sao lưu lớn qua Apps Script: sheet 12 #11 ghi "nghiên cứu khi triển khai".
 
-## 6. Có trong sheet, chưa xếp cụm
+## 6. Có trong sheet, chưa xếp cụm (chờ Gmail)
 
-Bỏ khỏi cụm 5 (Owner chốt 2026-12-10), chờ Owner chọn chỗ:
+Owner chưa muốn dùng Gmail (2026-12-10). Khi muốn dùng, làm 1 đợt nhỏ gồm cả các việc dưới đây; nhắc hạn ở cụm 5 không phải sửa.
+
+- **Kết nối Gmail của shop** (6.1 #12): Owner cấp quyền một lần, nút ngắt kết nối, hiện Gmail đang dùng; mất kết nối thì cảnh báo Owner và Admin (6.1 #9). Thêm bản gửi thật vào lớp gửi thư của cụm 5.
 - Email báo Owner khi token Team còn ≤ 2 ngày (3.1 #10). Hiện đã có cảnh báo trên web.
 - Email báo Owner khi đăng nhập từ thiết bị mới (8.2 #2). Cụm 4 làm phần cảnh báo trên web.
+- Email mã kiểm tra nhật ký hằng ngày cho Owner (8.5 #1). Bản đi kèm sao lưu lên Drive vẫn ở cụm 6.
 
-Cả hai chỉ cần hàm gửi thư của đợt 1 cụm 5, nên làm được bất cứ lúc nào sau đợt đó.
+Cần Owner chốt khi làm: Gmail API (OAuth2, phải tạo dự án Google Cloud) hay SMTP với mật khẩu ứng dụng. Sheet ghi "Owner đăng nhập Gmail và cấp quyền gửi thư một lần", nghiêng về OAuth2.
