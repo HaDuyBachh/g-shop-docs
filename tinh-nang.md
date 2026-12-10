@@ -39,7 +39,7 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 6. *(gộp vào cụm 1)*
 7. **Cụm 3: Kết toán** (5.1 #16 #17, 5.2–5.4).
 8. **Cụm 4: Tài khoản, Seller, Proxy** (4.1, 2.2 #5, 8.2, 3.3). TOTP trước đổi proxy.
-9. **Cụm 5: Gmail, nhắc hạn, nhật ký** (6.1, 3.1 #10, 8.1 phần xem, 8.4, 8.5).
+9. **Cụm 5: Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký** (6.1, 8.1 phần xem, 8.4, 8.5). Email báo Owner (3.1 #10, 8.2 #2) chưa xếp cụm.
 10. **Cụm 6: Sao lưu, chuyển dữ liệu, chạy thật** (9.1, 9.2, 5.5, sheet 12, nghiệm thu sheet 11).
 
 Cụm 3–6 thiết kế 2026-12-10, chia đợt ở `trien-khai/2026-12-10-cac-cum-con-lai.md`. Chỉ làm những gì có trong xlsx; Tổng quan không thêm số khách sắp hết hạn hay lượt chưa kết toán (sheet không có).
