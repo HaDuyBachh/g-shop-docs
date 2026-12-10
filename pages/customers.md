@@ -66,9 +66,12 @@ Nút **Đổi email** trong cột Thao tác (cùng quyền như Gỡ), chỉ hi�
 - Một khách đổi quá 3 lần (cả chuỗi) thì Owner nhận cảnh báo ở Tổng quan. Owner đổi email khách của Seller thì khách vẫn của Seller.
 - Tính giới hạn 3 lần mỗi phút như các thao tác gọi ChatGPT khác.
 
+## Đã có (cụm 2 đợt 8, 2026-12-10)
+
+- Link **Lịch sử** dưới tên Team của mỗi dòng: mở lịch sử sử dụng của khách ở `/history/customers/[memberId]` (2.5 #11). Đặt ở trang Lịch sử bán hàng thay vì `/customers/[memberId]` như dự kiến cũ, để Seller cũ vẫn mở được khách đã chuyển đi. Chi tiết: `pages/history.md`.
+
 ## Sẽ có
 
-- Lịch sử sử dụng của từng khách (`/customers/[memberId]`)
 - Cảnh báo Seller chưa khai email quản lý ở trang Người bán (2.2 #5)
 
 Code: `frontend/modules/customers/` (component, Server Action, gọi API). `frontend/app/(app)/customers/page.tsx` chỉ ghép lại.

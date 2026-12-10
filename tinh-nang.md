@@ -1,6 +1,6 @@
 # Tính năng: cần làm gì, đã làm tới đâu
 
-> Cập nhật 2026-12-09. Làm xong hoặc đổi quyết định thì sửa file này trong cùng đợt.
+> Cập nhật 2026-12-10. Làm xong hoặc đổi quyết định thì sửa file này trong cùng đợt.
 >
 > **Nguồn đặc tả:** `claude-docs/Danh-sach-tinh-nang.xlsx` (gọi tắt **xlsx**, số mục như `2.4 #6` = sheet 2, mục 2.4, dòng STT 6). File này chỉ tóm các quy tắc **phải nhớ khi code** và trạng thái; từng trường hợp chi tiết vẫn đọc trong xlsx. Mâu thuẫn thì: xlsx > `claude-docs/11-yeu-cau-moi.md` > các quyết định ghi trong `pages/<trang>.md` > file này.
 
@@ -15,15 +15,15 @@ Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 | 3.1 Quản lý Team | Một phần | Thêm, sửa, tạm dừng, ngừng dùng, token mã hóa, email miễn trừ, danh sách thành viên; có ghi nhật ký | — |
 | **Adapter ChatGPT** (nền cho 1, 2, 3, 7) | Xong (đã nối vào app ở cụm 1) | `backend/src/shared/chatgpt/`: transport, quét đủ trang, hàng chờ theo Team, khóa, lệnh mời / gỡ / hủy invite / tra email có kiểm tra lại sau timeout; job chạy nền (`chatgpt_jobs`, module `jobs`). Test cả với `chatgpt-fake` | — |
 | **Ghi nhật ký** (`audit_log`, nền cho mọi thao tác) | Xong (phần ghi) | `shared/audit`: `record`, `begin`/`step`/`finish`, ghi bù khi DB lỗi, che bí mật; hash chain do trigger DB (migration 0009); `access_log` cho mọi request; dòng `PERMISSION_DENIED`; module teams đã ghi đủ | — |
-| 1 Mời thành viên | Chưa | Trang giữ chỗ | — |
-| 2 Quản lý member | Chưa (2.1 một phần, 2.6 xong trong trang Team) | Nhãn trạng thái, bộ lọc, xuất CSV, kiểm tra email trên ChatGPT ở trang Team | — |
+| 1 Mời thành viên | Xong | Cụm 2: Mời, tra cứu, Mua lại (1.1–1.3) | — |
+| 2 Quản lý member | Xong (trừ 2.2 #5) | Cụm 2: danh sách khách, COPY, Gia hạn, Đổi email, Gỡ, Mời lại, lịch sử sử dụng (2.1–2.6) | — |
 | 3.2 Đối chiếu | Xong | Cụm 1: tab Đối chiếu ChatGPT ở trang Team | — |
 | 3.3 Proxy | Một phần | Trạng thái "Bị chặn" và dừng dọn 6 giờ (trang Cài đặt). Chưa: đổi proxy | TOTP |
-| 4 Seller, chuyển quyền | Chưa | Tạo tài khoản bằng lệnh `user:create` | — |
+| 4 Seller, chuyển quyền | Một phần | Chuyển quyền, yêu cầu duyệt, thông báo (4.2, cụm 2). Chưa: quản lý Seller (4.1); tạo tài khoản bằng lệnh `user:create` | — |
 | 5 Kết toán | Chưa | Bảng `sales`, `sale_adjustments`, `settlement_periods`, `settlement_period_items` | Mời (để có lượt) |
 | 6 Email nhắc hạn | Chưa | Bảng `email_*` | Kết nối Gmail |
 | 7 Dọn tự động | Xong | Cụm 1: xoay vòng từng Team, gỡ thật, "Dọn ngay", chế độ chỉ báo; công tắc ở trang Cài đặt (mặc định tắt) | — |
-| 8 Nhật ký | Một phần | 8.3 người lạ xong (cụm 1). 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. Chưa: trang xem / lọc / xuất (8.4), gửi hash ra ngoài hằng ngày, báo Owner | — |
+| 8 Nhật ký | Một phần | 8.3 người lạ xong (cụm 1). 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. 8.4 #5 Lịch sử bán hàng `/history` xong (cụm 2 đợt 8). Chưa: trang nhật ký xem / lọc / xuất (8.4 còn lại), gửi hash ra ngoài hằng ngày, báo Owner | — |
 | 9 Sao lưu | Chưa | — | Server mới |
 | 10 Phân quyền | Một phần | Kiểm tra vai trò ở backend cho route Team; menu theo vai trò | Từng module |
 
@@ -34,7 +34,7 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 1. **Adapter ChatGPT** trong backend (mục 4.1). Test bằng `chatgpt-fake`.
 2. **Ghi nhật ký thao tác** (mục 4.2): hàm dùng chung, ghi "đang làm" trước khi gọi ChatGPT. Bổ sung luôn nhật ký cho các thao tác Team đã có.
 3. **Cụm 1: Kiểm tra, đối chiếu, dọn tự động** (2.6, 3.2, 7.1, 8.3). Xem mục 2.1. **Xong** (2026-12-08), xem mục 3.
-4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. Đợt 1–6 **xong** 2026-12-09 (nền, Mời, Danh sách khách, Gỡ và Mời lại, Gia hạn và Mua lại, Yêu cầu chuyển quyền và thông báo), xem mục 3. Còn đợt 7–8.
+4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. **Xong** 2026-12-10, cả 8 đợt (nền, Mời, Danh sách khách, Gỡ và Mời lại, Gia hạn và Mua lại, Yêu cầu chuyển quyền và thông báo, Đổi email, Lịch sử bán hàng), xem mục 3. Còn treo: 2.2 #5, các quyết định tự chốt chờ Owner xem lại (`trien-khai/2026-12-09-cum-2.md` mục 4).
 5. *(gộp vào cụm 2)*
 6. *(gộp vào cụm 1)*
 7. **Kết toán** (5.1–5.4).
@@ -145,6 +145,15 @@ Việc cụm 1 để lại cho cụm 2:
 6. **Quét và dọn cùng một Team cùng lúc (van-de §2 cũ, chốt 2026-12-09):** giữ nguyên, không chặn. Hai job có thể cùng gỡ một người, lệnh thứ hai thừa (ChatGPT trả 404, hệ thống hiểu là đã gỡ). Thừa lệnh gọi không sao, miễn không hại hay hỏng dữ liệu.
 
 ## 3. Đã làm
+
+### Cụm 2, đợt 8: Lịch sử bán hàng (2026-12-10)
+
+Chi tiết: `trien-khai/2026-12-09-cum-2.md` mục 3.8, quyết định ở `pages/history.md`. Không có migration.
+
+- Trang `/history` cho mọi vai trò: mọi thao tác trên khách (mời mới, mời lại, gia hạn, mua lại, đổi email, chuyển Team, gỡ, dọn tự động gỡ, chuyển quyền, hủy bảo lưu), lọc theo loại, email, Team, người bán, từ ngày đến ngày giờ Việt Nam (8.4 #5).
+- Seller chỉ thấy việc xảy ra lúc khách còn là của mình. Khách chuyển đi: dòng cuối "Đã chuyển cho người khác", không tên người nhận (4.2 #6).
+- Lịch sử sử dụng của một khách `/history/customers/[id]`: các email và Team của khách, mỗi lần ở Team một dòng (vào, rời, đã ở bao lâu, ai gỡ, lý do), mọi thao tác; với Seller cắt ở lúc chuyển đi (2.5 #11). Link "Lịch sử" ở mỗi dòng trang Khách hàng.
+- Module backend `history` chỉ đọc `member_events`, `member_stints`.
 
 ### Cụm 2, đợt 7: Đổi email (2026-12-10)
 
