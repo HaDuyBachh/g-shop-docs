@@ -3,8 +3,8 @@
 - **Ai dùng:** Owner, Admin: phần kỹ thuật. Phần kinh doanh, proxy, sao lưu: chỉ Owner.
 - **Đặc tả:** xlsx 7.1; 2.1 #2; 2.2; 2.4; 3.3; 9.1; 10.1. (`zz_bach_docs/claude-docs/`)
 - **Route con:** `/settings/proxy` (chỉ Owner đổi, cần mã Google Authenticator), `/settings/backups` (chỉ Owner).
-- **Backend:** Module `settings`; dọn tự động ở module `seats`, chạy trong cùng process với API (chỉ một process).
-- **Bảng DB:** `app_settings` (cột `cleanup_*`, `chatgpt_blocked_*`, `max_email_changes`; giới hạn kiểm tra trong `rate_limits`); chưa có migration: `backups`.
+- **Backend:** Module `settings`; proxy ở module `proxy`; dọn tự động ở module `seats`, chạy trong cùng process với API (chỉ một process).
+- **Bảng DB:** `app_settings` (cột `cleanup_*`, `chatgpt_blocked_*`, `max_email_changes`; giới hạn kiểm tra trong `rate_limits`); `chatgpt_proxy` (0020); chưa có migration: `backups`.
 
 ## Đã có (cụm 1, 2026-12-08)
 
@@ -26,9 +26,14 @@
 
 - **Số lần đổi email mỗi khách trong một chu kỳ** (2.4 #12) trong mục "Kinh doanh": mặc định 2, từ 0 đến 20. Chu kỳ tính lại từ lần bán, gia hạn hoặc mua lại gần nhất. Quá số này Seller phải gửi yêu cầu cho Owner duyệt; 0 = lần nào cũng cần duyệt. Owner không bị giới hạn. Chỉ Owner đổi; Admin thấy ô bị khóa.
 
+## Đã có (cụm 4, 2026-12-11)
+
+- **`/settings/proxy`** (nút "Proxy" ở trang Cài đặt): proxy đang dùng (chỉ host:port, không bao giờ hiện mật khẩu), trạng thái Hoạt động / Lỗi / Bị chặn và từ lúc nào, ai đổi gần nhất. Owner và Admin xem; Seller không vào được.
+- **Đổi proxy** (chỉ Owner): nhập proxy mới và mã Google Authenticator. Hệ thống thử kết nối qua proxy mới trước, không được thì giữ proxy cũ. Sai mã nhiều lần thì khóa đổi proxy 15 phút và báo Owner. Áp dụng ngay, không cần khởi động lại. Ở máy dev (chế độ fake) chỉ thử tới `chatgpt-fake`, lời gọi ChatGPT giả không đi qua proxy.
+- Proxy lỗi khi đang chạy thì trạng thái thành "Lỗi" và có cảnh báo trên Tổng quan; gọi được lại thì về "Hoạt động".
+
 ## Sẽ có
 
-- Proxy kết nối ChatGPT: trạng thái (Hoạt động, Lỗi, Bị chặn) cho Owner và Admin xem; đổi proxy chỉ Owner, cần mã Google Authenticator
 - Sao lưu lên Google Drive (chỉ Owner)
 
 Code: `frontend/modules/settings/` (component, Server Action, gọi API). `frontend/app/(app)/settings/page.tsx` chỉ ghép lại.

@@ -51,9 +51,9 @@ Cột đã có trong `users`: `manage_email`, `session_version`, `must_change_pa
 Cụm 4 chỉ cảnh báo trên web. Email báo Owner khi có thiết bị mới (8.2 #2) chưa xếp cụm, xem mục 6.
 Migration dự kiến: chỗ lưu proxy đã mã hóa và trạng thái; thêm loại cảnh báo (`new_device`, `login_attack`, `proxy_error`).
 
-**Cần Owner chốt:**
-- Admin lần đầu đăng nhập sau khi bật bắt buộc TOTP: cho vào màn hình cài TOTP luôn hay chặn hẳn tới khi Owner cài giúp.
-- "Thiết bị mới" so theo IP **hoặc** trình duyệt (sheet ghi "IP hoặc thiết bị chưa từng dùng": IP nhà mạng đổi thường xuyên sẽ báo nhiều).
+**Owner đã chốt (2026-12-11)**, chi tiết triển khai ở `2026-12-11-cum-4.md`:
+- Owner / Admin chưa cài TOTP: vẫn đăng nhập được, nhưng chỉ thấy màn hình quét QR cho tới khi cài xong. Không chặn hẳn.
+- "Thiết bị mới" nhận theo trình duyệt (cookie ghi nhớ thiết bị), không theo IP.
 
 ## 4. Cụm 5: Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký
 

@@ -14,7 +14,7 @@
 - **Cột "Trên ChatGPT"** (2.1 #5): Đã vào / Đã mời, chưa vào / Chưa kiểm tra / Không thấy trên ChatGPT / Sai quyền / Gỡ chưa xong, kèm giờ kiểm tra gần nhất.
 - **Lọc:** tìm email, Team, người bán (Owner, Admin), đã vào hay chưa, nhóm theo hạn dùng (Đang bán, Còn hạn, Sắp hết hạn, Hết hạn, Không thời hạn, Đã gỡ, Tất cả, Bị gỡ hôm nay do hết hạn). Bộ lọc nằm trên URL.
 - **COPY EMAIL, COPY NỘI DUNG** (2.2 #1–4): nội dung lấy mẫu Owner soạn ở Cài đặt, tự điền email, Team, ngày giờ hết hạn, số ngày còn lại, email quản lý của người bán. Chưa có mẫu thì báo "Chưa có mẫu nội dung, liên hệ Owner". Cột Người bán hiện email quản lý (chưa khai thì ghi "chưa có email quản lý").
-- **Kiểm tra đã vào Team** (2.6): nút Kiểm tra từng dòng, chạy nền, hiện Đã vào / Chưa vào / Chưa kiểm tra được kèm giờ. Seller chỉ kiểm tra khách của mình; Seller và Admin bị giới hạn theo Cài đặt (Seller: mỗi Team 1 lần, bất kể email; Admin: mỗi email 1 lần), trong lúc chờ thì hiện lại kết quả lần trước.
+- **Kiểm tra đã vào Team** (2.6): nút Kiểm tra từng dòng, nằm trong cột "Trên ChatGPT" (gộp 2026-12-11 cho bảng vừa màn laptop; cột Thao tác ghim mép phải), chạy nền, hiện Đã vào / Chưa vào / Chưa kiểm tra được kèm giờ. Seller chỉ kiểm tra khách của mình; Seller và Admin bị giới hạn theo Cài đặt (Seller: mỗi Team 1 lần, bất kể email; Admin: mỗi email 1 lần), trong lúc chờ thì hiện lại kết quả lần trước.
 - **Xuất Excel** (2.1 #8): file CSV mở bằng Excel, đúng danh sách đang lọc, tối đa 20.000 dòng. Owner luôn xuất được; Seller chỉ khi Owner bật ở `/sellers/setting`; Admin không.
 - Seller gọi thẳng API với khách của người khác: 403, nhật ký "Bị từ chối quyền", cảnh báo Owner (10.1 #14).
 

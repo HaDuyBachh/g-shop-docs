@@ -1,6 +1,6 @@
 # Tính năng: cần làm gì, đã làm tới đâu
 
-> Cập nhật 2026-12-10. Làm xong hoặc đổi quyết định thì sửa file này trong cùng đợt.
+> Cập nhật 2026-12-11. Làm xong hoặc đổi quyết định thì sửa file này trong cùng đợt.
 >
 > **Nguồn đặc tả:** `claude-docs/Danh-sach-tinh-nang.xlsx` (gọi tắt **xlsx**, số mục như `2.4 #6` = sheet 2, mục 2.4, dòng STT 6). File này chỉ tóm các quy tắc **phải nhớ khi code** và trạng thái; từng trường hợp chi tiết vẫn đọc trong xlsx. Mâu thuẫn thì: xlsx > `claude-docs/11-yeu-cau-moi.md` > các quyết định ghi trong `pages/<trang>.md` > file này.
 
@@ -10,20 +10,20 @@ Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 
 | Nhóm (xlsx) | Trạng thái | Đã có | Chặn bởi |
 |---|---|---|---|
-| Nền tảng: đăng nhập, phiên, vai trò | Một phần | Đăng nhập, khóa khi sai nhiều lần, phiên phía server, đăng xuất mọi nơi, menu theo vai trò | — |
+| Nền tảng: đăng nhập, phiên, vai trò | Xong | Đăng nhập 2 bước (Google Authenticator, mã dự phòng), bắt đổi mật khẩu, khóa khi sai nhiều lần, chặn IP dò mật khẩu, thiết bị mới, phiên phía server, đăng xuất mọi nơi, menu theo vai trò (cụm 4) | — |
 | Cấu trúc DB | Một phần | Migration 0001–0012: đủ bảng cho người dùng, Team, member, lượt bán, kết toán, nhật ký, email, job ChatGPT, người lạ, cảnh báo; 0012: lịch sử khách, quyền theo user, yêu cầu duyệt, thông báo | — |
 | 3.1 Quản lý Team | Một phần | Thêm, sửa, tạm dừng, ngừng dùng, token mã hóa, email miễn trừ, danh sách thành viên; có ghi nhật ký | — |
 | **Adapter ChatGPT** (nền cho 1, 2, 3, 7) | Xong (đã nối vào app ở cụm 1) | `backend/src/shared/chatgpt/`: transport, quét đủ trang, hàng chờ theo Team, khóa, lệnh mời / gỡ / hủy invite / tra email có kiểm tra lại sau timeout; job chạy nền (`chatgpt_jobs`, module `jobs`). Test cả với `chatgpt-fake` | — |
 | **Ghi nhật ký** (`audit_log`, nền cho mọi thao tác) | Xong (phần ghi) | `shared/audit`: `record`, `begin`/`step`/`finish`, ghi bù khi DB lỗi, che bí mật; hash chain do trigger DB (migration 0009); `access_log` cho mọi request; dòng `PERMISSION_DENIED`; module teams đã ghi đủ | — |
 | 1 Mời thành viên | Xong | Cụm 2: Mời, tra cứu, Mua lại (1.1–1.3) | — |
-| 2 Quản lý member | Xong (trừ 2.2 #5) | Cụm 2: danh sách khách, COPY, Gia hạn, Đổi email, Gỡ, Mời lại, lịch sử sử dụng (2.1–2.6) | — |
+| 2 Quản lý member | Xong | Cụm 2: danh sách khách, COPY, Gia hạn, Đổi email, Gỡ, Mời lại, lịch sử sử dụng (2.1–2.6) | — |
 | 3.2 Đối chiếu | Xong | Cụm 1: tab Đối chiếu ChatGPT ở trang Team | — |
-| 3.3 Proxy | Một phần | Trạng thái "Bị chặn" và dừng dọn 6 giờ (trang Cài đặt). Chưa: đổi proxy | TOTP |
-| 4 Seller, chuyển quyền | Một phần | Chuyển quyền, yêu cầu duyệt, thông báo (4.2, cụm 2). Chưa: quản lý Seller (4.1); tạo tài khoản bằng lệnh `user:create` | — |
+| 3.3 Proxy | Xong | Cụm 4: `/settings/proxy` trạng thái Hoạt động / Lỗi / Bị chặn, Owner đổi proxy bằng mã Google Authenticator (thử trước, không được thì giữ cũ), cảnh báo khi proxy lỗi | — |
+| 4 Seller, chuyển quyền | Xong | Chuyển quyền, yêu cầu duyệt, thông báo (4.2, cụm 2). Quản lý tài khoản `/sellers` (4.1, cụm 4): tạo, sửa, khóa, đặt lại mật khẩu, tắt 2 bước, phiên đang mở. Không đổi vai trò (Owner chốt) | — |
 | 5 Kết toán | Xong (trừ 5.5) | Cụm 3: bảng theo người bán, đóng / mở lại kỳ, thanh toán, dòng điều chỉnh, xuất Excel, thống kê tháng, Admin xin xem 24 giờ (5.1 #16 #17, 5.2–5.4). 5.5 thuộc cụm 6 | — |
 | 6 Email nhắc hạn | Chưa | Bảng `email_*` | Kết nối Gmail |
 | 7 Dọn tự động | Xong | Cụm 1: xoay vòng từng Team, gỡ thật, "Dọn ngay", chế độ chỉ báo; công tắc ở trang Cài đặt (mặc định tắt) | — |
-| 8 Nhật ký | Một phần | 8.3 người lạ xong (cụm 1). 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. 8.4 #5 Lịch sử bán hàng `/history` xong (cụm 2 đợt 8). Chưa: trang nhật ký xem / lọc / xuất (8.4 còn lại), gửi hash ra ngoài hằng ngày, báo Owner | — |
+| 8 Nhật ký | Một phần | 8.3 người lạ xong (cụm 1). 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. 8.4 #5 Lịch sử bán hàng `/history` xong (cụm 2 đợt 8). 8.2 xong ở cụm 4 (trừ email báo Owner, chờ Gmail). Chưa: trang nhật ký xem / lọc / xuất (8.4 còn lại), gửi hash ra ngoài hằng ngày, báo Owner | — |
 | 9 Sao lưu | Chưa | — | Server mới |
 | 10 Phân quyền | Một phần | Kiểm tra vai trò ở backend cho route Team; menu theo vai trò | Từng module |
 
@@ -38,7 +38,7 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 5. *(gộp vào cụm 2)*
 6. *(gộp vào cụm 1)*
 7. **Cụm 3: Kết toán** (5.1 #16 #17, 5.2–5.4). **Xong** 2026-12-10, chưa commit; quyết định tự chốt ở `trien-khai/2026-12-10-cum-3.md` mục 3.
-8. **Cụm 4: Tài khoản, Seller, Proxy** (4.1, 2.2 #5, 8.2, 3.3). TOTP trước đổi proxy.
+8. **Cụm 4: Tài khoản, Seller, Proxy** (4.1, 2.2 #5, 8.2, 3.3). **Xong** 2026-12-11, chưa commit; quyết định ở `trien-khai/2026-12-11-cum-4.md` mục 5, 6.
 9. **Cụm 5: Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký** (6.1, 8.1 phần xem, 8.4, 8.5). Chưa dùng Gmail: nhắc hạn làm đủ nhưng chưa gửi thật. Kết nối Gmail và các email báo Owner (3.1 #10, 8.2 #2, 8.5 #1) để một đợt riêng, làm khi Owner muốn.
 10. **Cụm 6: Sao lưu, chuyển dữ liệu, chạy thật** (9.1, 9.2, 5.5, sheet 12, nghiệm thu sheet 11).
 
@@ -116,7 +116,7 @@ Việc cụm 1 để lại cho cụm 2:
 | 1.3 #3, 2.3 #3, 2.5 #7 | Một khách = {email, Team}. Team cũ hết chỗ, hoặc người bán chủ động chọn Team khác, thì tạo member mới {email, Team mới}: **cùng chủ sở hữu**, mang theo ngày bảo lưu. Member cũ giữ "Đã gỡ" | — |
 | 1.3 #4, 2.3 #5, 2.5 #8 | ChatGPT xác nhận thành công (trả lời rõ, hoặc đọc lại thấy email) mới ghi member và lượt. **Không ghi bừa vào DB.** Áp dụng cả cho lệnh Mời. ChatGPT báo "đã là thành viên" mà hệ thống không có khách này ở Team đó, và nhật ký không có lần mời chưa rõ kết quả do hệ thống gửi = **người lạ** (không ghi khách, không tính lượt, báo Owner; để tự chọn thì thử Team kế tiếp) (chủ dự án chốt 2026-12-09) | — |
 | 2.1 #4 | `removed_reason` lấy từ bảng mã có sẵn trong DB (người bán gỡ, hết hạn, đổi email…); trường hợp đặc biệt thì mã "khác" kèm ghi chú | — |
-| 2.2 #5 | Làm sau | — |
+| 2.2 #5 | Email quản lý của Seller do Owner nhập ở `/sellers` (cụm 4); trang danh sách báo Seller nào chưa có | — |
 | 1.1 chung, 1.3 chung, 2.3 #11, 2.5 | Owner gia hạn, mua lại, **mời lại** khách của Seller: không cần duyệt, khách chuyển sang Owner, **không báo** Seller cũ. Giữa các Seller thì phải gửi yêu cầu, Owner duyệt, có thông báo | xlsx: báo Seller cũ |
 | 2.4 #13 | Ngưỡng Owner chốt 2026-12-09: một khách đổi email quá 3 lần thì cảnh báo Owner. Đếm cả chuỗi, không reset khi gia hạn, mỗi chuỗi một cảnh báo đang mở (tự chốt khi làm đợt 7, cần Owner xem lại; trước nằm ở `van-de.md` §1) | — |
 | 2.4, mất kết nối | Chưa rõ email mới đã được mời chưa thì dừng, **không gỡ email cũ**, báo "chưa rõ kết quả, thử lại" | — |
@@ -259,9 +259,10 @@ Quyết định khi làm:
 
 ### Nền tảng
 
-- **Đăng nhập** (backend module `auth`, frontend module `auth`): argon2id; sai tên hay sai mật khẩu đều trả một câu; so hash giả khi không có tài khoản để không lộ qua thời gian; 5 lần sai trong 15 phút theo IP **hoặc** theo tài khoản thì khóa 15 phút; tài khoản bị khóa không vào được. Ghi `login_events`.
+- **Đăng nhập** (backend module `auth`, frontend module `auth`): argon2id; sai tên hay sai mật khẩu đều trả một câu; so hash giả khi không có tài khoản để không lộ qua thời gian; 5 lần sai (mật khẩu hoặc mã) trong 15 phút theo IP **hoặc** theo tài khoản thì khóa 15 phút; tài khoản bị khóa không vào được. Ghi `login_events`.
+- **Đăng nhập 2 bước** (cụm 4): có Google Authenticator thì bước 2 nhập mã hoặc mã dự phòng (vé 5 phút). Tài khoản mới / bị đặt lại mật khẩu phải đổi mật khẩu ở `/setup`; Owner, Admin chưa cài 2 bước phải cài ở đó. Owner mất cả điện thoại lẫn mã dự phòng: `npm run user:reset-totp` trên máy chủ (`.standards/server.md` mục 9).
 - **Phiên**: lưu trong bảng `sessions`, frontend hỏi backend mỗi request; đăng xuất, đăng xuất mọi nơi (`logoutAll`).
-- **Vai trò** `owner`, `admin`, `seller` trong `users`. Tạo tài khoản: `backend npm run user:create`.
+- **Vai trò** `owner`, `admin`, `seller` trong `users`. Owner tạo Admin, Seller ở `/sellers`; `backend npm run user:create` chỉ để tạo Owner đầu tiên trên máy chủ mới.
 - **Khung app**: thanh bên theo vai trò (`frontend/modules/shell/nav.ts`), trang chưa làm hiện "Sắp có" và danh sách sẽ có.
 - **Dữ liệu giả**: `fake:import` (lấy hình dạng từ DB cũ, đã che), `fake:scenario` (2 Team × 20 khách khớp với `chatgpt-fake`).
 
@@ -384,7 +385,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 
 ### 4.6 Seller và chuyển quyền (xlsx 4.1, 4.2) — trang `/sellers`, `/requests`
 
-- Chỉ Owner tạo, khóa Seller, đặt lại mật khẩu, đổi vai trò, tạo Admin. Không xóa Seller đã có dữ liệu, chỉ khóa. Khóa thì đăng xuất mọi phiên.
+- Chỉ Owner tạo, khóa Seller, đặt lại mật khẩu, tạo Admin. **Không đổi vai trò** (Owner chốt 2026-12-11): cần vai trò khác thì tạo tài khoản mới. Không xóa Seller đã có dữ liệu, chỉ khóa. Khóa thì đăng xuất mọi phiên.
 - Đặt lại mật khẩu: đăng xuất mọi nơi, bắt đổi mật khẩu lần đăng nhập sau (`must_change_password`).
 - Owner bật bán thử cho Admin 24 giờ.
 - Chuyển quyền: **đã làm** ở cụm 2 đợt 6 (mục 3). Bảng `approval_requests` (migration 0012) dùng chung cho đổi email quá số lần (đã làm ở đợt 7) và Admin xin xem kết toán.
@@ -419,9 +420,9 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 
 ### 4.10 Nhật ký: xem, đăng nhập, bảo vệ (xlsx 8.2, 8.4, 8.5) — trang `/logs`, `/history`, `/account`
 
-- **TOTP** bắt buộc cho Owner và Admin, Seller tùy chọn; 10 mã dự phòng (`user_backup_codes`). Owner tắt 2 bước cho Admin/Seller mất điện thoại.
+- **TOTP** bắt buộc cho Owner và Admin, Seller tùy chọn; 10 mã dự phòng (`user_backup_codes`) chỉ cho Owner và Admin, Seller không có (Owner chốt 2026-12-11). Owner tắt 2 bước cho Admin/Seller mất điện thoại.
 - Owner vẫn đăng nhập được từ IP khác khi tài khoản bị khóa, nếu đúng mật khẩu và mã TOTP (8.2 #4). Cảnh báo Owner khi bị khóa, khi đăng nhập từ thiết bị mới.
-- Đổi mật khẩu: đăng xuất mọi phiên. Owner xem phiên của mọi tài khoản và buộc đăng xuất.
+- Đổi mật khẩu: đăng xuất mọi phiên **khác** (phiên đang dùng giữ lại). Owner xem phiên của mọi tài khoản và buộc đăng xuất.
 - Một IP thử nhiều tài khoản thì chặn IP, gộp nhật ký thành một dòng.
 - Xem nhật ký: lọc theo ngày, người, thao tác, Team, email, kết quả, IP; truy vết theo email và theo người; bộ lọc "bất thường"; xuất Excel (việc xuất cũng được ghi). Seller chỉ có "Lịch sử bán hàng" của mình.
 - Hash chain: mỗi ngày gửi mã kiểm tra mới nhất ra ngoài (kèm sao lưu, email Owner), phát hiện "Nhật ký bị can thiệp". Giữ 2 năm; chi tiết gọi ChatGPT giữ 90 ngày. Ổ đĩa > 80% thì cảnh báo, không tự xóa.
