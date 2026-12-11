@@ -20,7 +20,7 @@ Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 | 3.2 Đối chiếu | Xong | Cụm 1: tab Đối chiếu ChatGPT ở trang Team | — |
 | 3.3 Proxy | Một phần | Trạng thái "Bị chặn" và dừng dọn 6 giờ (trang Cài đặt). Chưa: đổi proxy | TOTP |
 | 4 Seller, chuyển quyền | Một phần | Chuyển quyền, yêu cầu duyệt, thông báo (4.2, cụm 2). Chưa: quản lý Seller (4.1); tạo tài khoản bằng lệnh `user:create` | — |
-| 5 Kết toán | Chưa | Bảng `sales`, `sale_adjustments`, `settlement_periods`, `settlement_period_items` | Mời (để có lượt) |
+| 5 Kết toán | Xong (trừ 5.5) | Cụm 3: bảng theo người bán, đóng / mở lại kỳ, thanh toán, dòng điều chỉnh, xuất Excel, thống kê tháng, Admin xin xem 24 giờ (5.1 #16 #17, 5.2–5.4). 5.5 thuộc cụm 6 | — |
 | 6 Email nhắc hạn | Chưa | Bảng `email_*` | Kết nối Gmail |
 | 7 Dọn tự động | Xong | Cụm 1: xoay vòng từng Team, gỡ thật, "Dọn ngay", chế độ chỉ báo; công tắc ở trang Cài đặt (mặc định tắt) | — |
 | 8 Nhật ký | Một phần | 8.3 người lạ xong (cụm 1). 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. 8.4 #5 Lịch sử bán hàng `/history` xong (cụm 2 đợt 8). Chưa: trang nhật ký xem / lọc / xuất (8.4 còn lại), gửi hash ra ngoài hằng ngày, báo Owner | — |
@@ -37,7 +37,7 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. **Xong** 2026-12-10, cả 8 đợt (nền, Mời, Danh sách khách, Gỡ và Mời lại, Gia hạn và Mua lại, Yêu cầu chuyển quyền và thông báo, Đổi email, Lịch sử bán hàng), xem mục 3. Còn treo: 2.2 #5, các quyết định tự chốt chờ Owner xem lại (`trien-khai/2026-12-09-cum-2.md` mục 4).
 5. *(gộp vào cụm 2)*
 6. *(gộp vào cụm 1)*
-7. **Cụm 3: Kết toán** (5.1 #16 #17, 5.2–5.4).
+7. **Cụm 3: Kết toán** (5.1 #16 #17, 5.2–5.4). **Xong** 2026-12-10, chưa commit; quyết định tự chốt ở `trien-khai/2026-12-10-cum-3.md` mục 3.
 8. **Cụm 4: Tài khoản, Seller, Proxy** (4.1, 2.2 #5, 8.2, 3.3). TOTP trước đổi proxy.
 9. **Cụm 5: Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký** (6.1, 8.1 phần xem, 8.4, 8.5). Chưa dùng Gmail: nhắc hạn làm đủ nhưng chưa gửi thật. Kết nối Gmail và các email báo Owner (3.1 #10, 8.2 #2, 8.5 #1) để một đợt riêng, làm khi Owner muốn.
 10. **Cụm 6: Sao lưu, chuyển dữ liệu, chạy thật** (9.1, 9.2, 5.5, sheet 12, nghiệm thu sheet 11).
