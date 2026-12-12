@@ -18,9 +18,14 @@
 - **Đổi email lỗi, cần xử lý tay** (đỏ): Owner đổi ở Team đầy (gỡ email cũ trước) mà email mới không vào, email cũ cũng không mời lại được, hoặc chưa rõ kết quả, hoặc ChatGPT xong mà chưa lưu được.
 - "Thao tác chạy quá lâu" có thêm loại Đổi email.
 
+## Thêm ở cụm 5 (2026-12-12)
+
+- **Nhật ký bị can thiệp** (đỏ, `audit_tampered`): kiểm tra chuỗi nhật ký thấy sai. Ghi số dòng sai đầu tiên và lý do; chi tiết ở `/logs`.
+- **Ổ đĩa sắp đầy** (đỏ, `disk_almost_full`): ổ chứa dữ liệu dùng trên 80%. Ghi đường dẫn và phần trăm. Chỉ báo một lần mỗi khi vượt ngưỡng.
+
 ## Sẽ có
 
-- Cảnh báo khẩn cho Owner: nhật ký bị can thiệp, sao lưu quá hạn
+- Cảnh báo khẩn cho Owner: sao lưu quá hạn
 - Cảnh báo kỹ thuật: token sắp hết hạn, proxy lỗi, Gmail mất kết nối
 - Số liệu nhanh: khách sắp hết hạn, lượt chưa kết toán của mình
 

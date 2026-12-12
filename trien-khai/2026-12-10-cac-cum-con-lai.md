@@ -75,8 +75,7 @@ Bảng đã có từ migration 0006: `email_settings`, `email_templates`, `email
 | 3 | **Lịch sử hệ thống** `/logs` (Owner, Admin): lọc theo ngày, người, loại, Team, email, kết quả, IP; xem 1 dòng tổng rồi mở từng bước con; truy vết theo email và theo người (cả lần đăng nhập); bộ lọc nhanh "bất thường"; bộ lọc "Hoạt động của Admin"; xuất Excel theo bộ lọc. Việc xem và xuất cũng được ghi | 8.1 #4 #5 #12, 8.4 #1–4, #6, 10.1 #11 |
 | 4 | **Bảo vệ nhật ký**: mỗi ngày lưu mã kiểm tra mới nhất (để gửi ra ngoài khi có Gmail hoặc Drive ở cụm 6), kiểm tra lại chuỗi và phát hiện "Nhật ký bị can thiệp" trên web; chi tiết kết nối ChatGPT giữ 90 ngày, nhật ký thao tác giữ tối thiểu 2 năm; ổ đĩa trên 80% thì cảnh báo, không tự xóa | 8.5 #1 (phần trên máy chủ), #3, #4 |
 
-**Cần Owner chốt:**
-- Tối đa bao nhiêu mốc nhắc (ghi chú cũ ghi 4, sheet không nói).
+Chi tiết triển khai ở `2026-12-11-cum-5.md` (tối đa 4 mốc: sheet 6.1 đã ghi, không cần hỏi).
 
 ## 5. Cụm 6: Sao lưu, chuyển dữ liệu, chạy thật
 

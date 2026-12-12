@@ -1,6 +1,6 @@
 # Tính năng: cần làm gì, đã làm tới đâu
 
-> Cập nhật 2026-12-11. Làm xong hoặc đổi quyết định thì sửa file này trong cùng đợt.
+> Cập nhật 2026-12-12. Làm xong hoặc đổi quyết định thì sửa file này trong cùng đợt.
 >
 > **Nguồn đặc tả:** `claude-docs/Danh-sach-tinh-nang.xlsx` (gọi tắt **xlsx**, số mục như `2.4 #6` = sheet 2, mục 2.4, dòng STT 6). File này chỉ tóm các quy tắc **phải nhớ khi code** và trạng thái; từng trường hợp chi tiết vẫn đọc trong xlsx. Mâu thuẫn thì: xlsx > `claude-docs/11-yeu-cau-moi.md` > các quyết định ghi trong `pages/<trang>.md` > file này.
 
@@ -21,9 +21,9 @@ Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 | 3.3 Proxy | Xong | Cụm 4: `/settings/proxy` trạng thái Hoạt động / Lỗi / Bị chặn, Owner đổi proxy bằng mã Google Authenticator (thử trước, không được thì giữ cũ), cảnh báo khi proxy lỗi | — |
 | 4 Seller, chuyển quyền | Xong | Chuyển quyền, yêu cầu duyệt, thông báo (4.2, cụm 2). Quản lý tài khoản `/sellers` (4.1, cụm 4): tạo, sửa, khóa, đặt lại mật khẩu, tắt 2 bước, phiên đang mở. Không đổi vai trò (Owner chốt) | — |
 | 5 Kết toán | Xong (trừ 5.5) | Cụm 3: bảng theo người bán, đóng / mở lại kỳ, thanh toán, dòng điều chỉnh, xuất Excel, thống kê tháng, Admin xin xem 24 giờ (5.1 #16 #17, 5.2–5.4). 5.5 thuộc cụm 6 | — |
-| 6 Email nhắc hạn | Chưa | Bảng `email_*` | Kết nối Gmail |
+| 6 Email nhắc hạn | Một phần | Cụm 5 đợt 1, 2 xong: cài đặt, mẫu, quét 00:00, vòng gửi, hàng chờ `/email-reminders/queue`. Gửi bằng hộp thư giả (`MAIL_MODE=fake`) | Kết nối Gmail |
 | 7 Dọn tự động | Xong | Cụm 1: xoay vòng từng Team, gỡ thật, "Dọn ngay", chế độ chỉ báo; công tắc ở trang Cài đặt (mặc định tắt) | — |
-| 8 Nhật ký | Một phần | 8.3 người lạ xong (cụm 1). 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. 8.4 #5 Lịch sử bán hàng `/history` xong (cụm 2 đợt 8). 8.2 xong ở cụm 4 (trừ email báo Owner, chờ Gmail). Chưa: trang nhật ký xem / lọc / xuất (8.4 còn lại), gửi hash ra ngoài hằng ngày, báo Owner | — |
+| 8 Nhật ký | Một phần | 8.3 người lạ xong (cụm 1). 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. 8.4 #5 Lịch sử bán hàng `/history` xong (cụm 2 đợt 8). 8.2 xong ở cụm 4 (trừ email báo Owner, chờ Gmail). Cụm 5: `/logs` xem, lọc, truy vết, xuất Excel (8.1 phần xem, 8.4); mã kiểm tra hằng ngày, kiểm tra chuỗi, "Kiểm tra ngay", băng đỏ và cảnh báo `audit_tampered`, chi tiết job ChatGPT giữ 90 ngày, cảnh báo ổ đĩa (8.5). Chưa: gửi mã kiểm tra ra ngoài và email báo Owner (chờ sao lưu, Gmail) | — |
 | 9 Sao lưu | Chưa | — | Server mới |
 | 10 Phân quyền | Một phần | Kiểm tra vai trò ở backend cho route Team; menu theo vai trò | Từng module |
 
@@ -39,7 +39,7 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 6. *(gộp vào cụm 1)*
 7. **Cụm 3: Kết toán** (5.1 #16 #17, 5.2–5.4). **Xong** 2026-12-10, chưa commit; quyết định tự chốt ở `trien-khai/2026-12-10-cum-3.md` mục 3.
 8. **Cụm 4: Tài khoản, Seller, Proxy** (4.1, 2.2 #5, 8.2, 3.3). **Xong** 2026-12-11, chưa commit; quyết định ở `trien-khai/2026-12-11-cum-4.md` mục 5, 6.
-9. **Cụm 5: Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký** (6.1, 8.1 phần xem, 8.4, 8.5). Chưa dùng Gmail: nhắc hạn làm đủ nhưng chưa gửi thật. Kết nối Gmail và các email báo Owner (3.1 #10, 8.2 #2, 8.5 #1) để một đợt riêng, làm khi Owner muốn.
+9. **Cụm 5: Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký** (6.1, 8.1 phần xem, 8.4, 8.5). **Xong** 2026-12-12 cả 4 đợt, chưa commit, đã `/code-review` và sửa 5 lỗi; quyết định ở `trien-khai/2026-12-11-cum-5.md` mục 5. Chưa dùng Gmail: nhắc hạn làm đủ nhưng chưa gửi thật. Kết nối Gmail và các email báo Owner (3.1 #10, 8.2 #2, 8.5 #1) để một đợt riêng, làm khi Owner muốn.
 10. **Cụm 6: Sao lưu, chuyển dữ liệu, chạy thật** (9.1, 9.2, 5.5, sheet 12, nghiệm thu sheet 11).
 
 Cụm 3–6 thiết kế 2026-12-10, chia đợt ở `trien-khai/2026-12-10-cac-cum-con-lai.md`. Chỉ làm những gì có trong xlsx; Tổng quan không thêm số khách sắp hết hạn hay lượt chưa kết toán (sheet không có).
@@ -426,6 +426,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 - Một IP thử nhiều tài khoản thì chặn IP, gộp nhật ký thành một dòng.
 - Xem nhật ký: lọc theo ngày, người, thao tác, Team, email, kết quả, IP; truy vết theo email và theo người; bộ lọc "bất thường"; xuất Excel (việc xuất cũng được ghi). Seller chỉ có "Lịch sử bán hàng" của mình.
 - Hash chain: mỗi ngày gửi mã kiểm tra mới nhất ra ngoài (kèm sao lưu, email Owner), phát hiện "Nhật ký bị can thiệp". Giữ 2 năm; chi tiết gọi ChatGPT giữ 90 ngày. Ổ đĩa > 80% thì cảnh báo, không tự xóa.
+- **Trạng thái (2026-12-12, cụm 5):** xem, lọc, truy vết, xuất Excel xong; mã kiểm tra lưu hằng ngày trong `audit_checkpoints`, kiểm tra chuỗi hằng ngày và "Kiểm tra ngay", băng đỏ, cảnh báo `audit_tampered`, `disk_almost_full`, xóa chi tiết job quá 90 ngày. Chưa: gửi mã ra ngoài (cụm 6 / Gmail). Trang: `pages/logs.md`.
 
 ### 4.11 Sao lưu và máy chủ (xlsx 9.1, 9.2, sheet 12)
 
@@ -444,7 +445,7 @@ Mỗi module mới phải tự kiểm tra ở backend, theo bảng 10.1. Điểm
 
 ### 4.13 Tổng quan (`/dashboard`)
 
-Đã có (cụm 1): danh sách cảnh báo leo quyền, gỡ leo quyền thất bại, mất quyền owner, bị chặn, người lạ, lệch số chỗ. Còn lại (theo sheet): nhật ký bị can thiệp, sao lưu quá hạn, token sắp hết hạn, proxy lỗi/bị chặn, Gmail mất kết nối, thiết bị mới.
+Đã có (cụm 1): danh sách cảnh báo leo quyền, gỡ leo quyền thất bại, mất quyền owner, bị chặn, người lạ, lệch số chỗ. Cụm 5 thêm: nhật ký bị can thiệp (`audit_tampered`), ổ đĩa sắp đầy (`disk_almost_full`). Còn lại (theo sheet): sao lưu quá hạn, token sắp hết hạn, proxy lỗi/bị chặn, Gmail mất kết nối, thiết bị mới.
 
 ## 5. Bảng DB còn thiếu
 
