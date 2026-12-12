@@ -4,6 +4,8 @@
 >
 > **Nguồn đặc tả:** `claude-docs/Danh-sach-tinh-nang.xlsx` (gọi tắt **xlsx**, số mục như `2.4 #6` = sheet 2, mục 2.4, dòng STT 6). File này chỉ tóm các quy tắc **phải nhớ khi code** và trạng thái; từng trường hợp chi tiết vẫn đọc trong xlsx. Mâu thuẫn thì: xlsx > `claude-docs/11-yeu-cau-moi.md` > các quyết định ghi trong `pages/<trang>.md` > file này.
 
+> Tóm tắt 5 cụm đã làm: `trien-khai/2026-12-12-tom-tat-5-cum.md`. Việc chưa làm và lưu ý chạy Docker: `trien-khai/2026-12-12-chua-lam.md`.
+
 Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 
 ## 1. Bức tranh chung
@@ -146,6 +148,13 @@ Việc cụm 1 để lại cho cụm 2:
 6. **Quét và dọn cùng một Team cùng lúc (van-de §2 cũ, chốt 2026-12-09):** giữ nguyên, không chặn. Hai job có thể cùng gỡ một người, lệnh thứ hai thừa (ChatGPT trả 404, hệ thống hiểu là đã gỡ). Thừa lệnh gọi không sao, miễn không hại hay hỏng dữ liệu.
 
 ## 3. Đã làm
+
+### Docker (2026-12-12)
+
+- Repo `g-shop-docker` (folder `docker/`): Dockerfile cho `backend`, `frontend`, `database`, `chatgpt-fake`, 3 file compose, lệnh `./stack.sh`. Cách dùng: `docker/README.md`.
+- Công tắc trong `GPT-Shop-Web/.env`: `APP_ENV`, `CHATGPT_MODE`, `TOTP_SETUP_REQUIRED`, `MAIL_MODE` (`docker compose` chạy thẳng ở folder gốc). 3 tổ hợp chính: `dev` + `fake` (code hằng ngày), `prod` + `fake` (thử bản production với ChatGPT giả), `prod` + `real` (server thật). `dev` + `real` bị từ chối. `./stack.sh down` tắt app, giữ database; Adminer chạy trong Docker (bản dev).
+- Backend: production được chạy `CHATGPT_MODE=fake` (Owner chốt 2026-12-12), có cảnh báo lúc khởi động; fake vẫn chỉ trỏ `127.0.0.1`. `fake:scenario` chặn theo `CHATGPT_MODE=fake` thay vì host DB.
+- Đã chạy thử `dev` + `fake` và `prod` + `fake` bằng Playwright: đăng nhập Seller, danh sách khách, nút Kiểm tra gọi `chatgpt-fake`. `prod` + `real` mới kiểm tra cấu hình, chưa chạy.
 
 ### Cụm 2, đợt 8: Lịch sử bán hàng (2026-12-10)
 
