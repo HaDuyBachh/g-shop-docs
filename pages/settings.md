@@ -2,7 +2,7 @@
 
 - **Ai dùng:** Owner, Admin: phần kỹ thuật. Phần kinh doanh, proxy, sao lưu: chỉ Owner.
 - **Đặc tả:** xlsx 7.1; 2.1 #2; 2.2; 2.4; 3.3; 9.1; 10.1. (`zz_bach_docs/claude-docs/`)
-- **Route con:** `/settings/proxy` (chỉ Owner đổi, cần mã Google Authenticator), `/settings/backups` (chỉ Owner).
+- **Route con:** `/settings/proxy` (Kết nối ChatGPT; chỉ Owner đổi proxy, cần mã Google Authenticator), `/settings/cleanup`, `/settings/limits`, `/settings/sales`, `/settings/copy-template`, sau này `/settings/backups` (chỉ Owner).
 - **Backend:** Module `settings`; proxy ở module `proxy`; dọn tự động ở module `seats`, chạy trong cùng process với API (chỉ một process).
 - **Bảng DB:** `app_settings` (cột `cleanup_*`, `chatgpt_blocked_*`, `max_email_changes`; giới hạn kiểm tra trong `rate_limits`); `chatgpt_proxy` (0020); chưa có migration: `backups`.
 
@@ -32,8 +32,20 @@
 - **Đổi proxy** (chỉ Owner): nhập proxy mới và mã Google Authenticator. Hệ thống thử kết nối qua proxy mới trước, không được thì giữ proxy cũ. Sai mã nhiều lần thì khóa đổi proxy 15 phút và báo Owner. Áp dụng ngay, không cần khởi động lại. Ở máy dev (chế độ fake) chỉ thử tới `chatgpt-fake`, lời gọi ChatGPT giả không đi qua proxy.
 - Proxy lỗi khi đang chạy thì trạng thái thành "Lỗi" và có cảnh báo trên Tổng quan; gọi được lại thì về "Hoạt động".
 
+## Bố cục (đợt giao diện, chủ dự án chốt 2026-12-12)
+
+- `/settings` chỉ để xem: mỗi khối là một thẻ, hiện giá trị đang dùng. Bấm thẻ thì mở màn riêng để sửa. Thẻ của mục chỉ Owner đổi thì Admin thấy chữ "Xem", vào màn riêng thấy ô bị khóa.
+- Các thẻ:
+  - Kết nối ChatGPT (`/settings/proxy`): trạng thái chặn, server đang gọi, proxy.
+  - Dọn tự động (`/settings/cleanup`).
+  - Giới hạn thao tác (`/settings/limits`).
+  - Bán hàng (`/settings/sales`): mốc sắp hết hạn, số lần đổi email.
+  - Mẫu COPY NỘI DUNG (`/settings/copy-template`).
+  - Sao lưu: thẻ mờ "Sắp có".
+- Mỗi màn chỉ gửi các trường của nó (PATCH từng phần). Các trường còn lại không bị đổi.
+
 ## Sẽ có
 
 - Sao lưu lên Google Drive (chỉ Owner)
 
-Code: `frontend/modules/settings/` (component, Server Action, gọi API). `frontend/app/(app)/settings/page.tsx` chỉ ghép lại.
+Code: `frontend/modules/settings/` (component), `frontend/api/settings/` (Server Action, gọi API). `frontend/app/(app)/settings/page.tsx` chỉ ghép lại.

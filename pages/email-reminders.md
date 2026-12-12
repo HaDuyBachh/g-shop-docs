@@ -15,6 +15,7 @@
 - Không gửi trùng khi quét 2 lần; khởi động lại giữa lúc gửi thì dòng dở dang thành lỗi, không gửi lại.
 - Lần quét hằng ngày bị lỗi (ví dụ DB chập chờn) thì trả lại ngày, lần nhìn sau quét lại; không mất email của ngày đó.
 - Email gửi trễ hơn ngày xếp (dời sang hôm sau vì đủ 500, thử lại, "Gửi lại") được dựng lại từ mẫu đang dùng với số ngày còn lại thật. Nội dung trong hàng chờ là nội dung đã gửi.
+- Sửa 2026-12-12 (đợt giao diện): chữ "Đã lưu." ở Cài đặt gửi và Mẫu email không còn biến mất ngay sau khi lưu. Hộp "Gửi ngay" ghi số email còn gửi được hôm nay, lấy từ thống kê, thay cho con số 500 ghi cứng.
 
 ## Chưa có
 
