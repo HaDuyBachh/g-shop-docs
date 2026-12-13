@@ -40,6 +40,7 @@
 | File trên server | `.env` (công tắc + `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`), `docker/.env` (secret, quyền `600`), `docker/compose.yml`, `compose.fake.yml`, `compose.prod.yml`, `docker/postgres/init.sh`, `database/scripts/setup.sql`, `chatgpt-fake/seed/default.json`. Các thư mục `backend/`, `frontend/` để trống, chỉ để compose không báo thiếu |
 | Secret | Sinh mới trên server bằng `openssl rand -hex`, không ai in ra, không giống bản dev. Chỉ nằm trong `/opt/gpt-shop-test/docker/.env` |
 | `APP_ORIGIN` | `https://upcoming-devtesting.axionintellex.shop` |
+| Lớp mật khẩu nginx | Basic auth, user `devtest`, file `/etc/nginx/.htpasswd-devtest` (chặn cả trang, trừ `/.well-known/acme-challenge/` cho certbot). **Mật khẩu chỉ ghi ở `GPT-Shop-Web/README.md`** (không nằm trong git), không ghi vào repo này |
 | nginx | `/etc/nginx/sites-available/upcoming-devtesting.axionintellex.shop` (certbot đã thêm phần HTTPS) |
 | gpt-fake | Mời, gỡ, hủy lời mời chờ 3–8 giây như ChatGPT thật (`WRITE_LATENCY_*` trong `compose.fake.yml`) |
 | RAM lúc rảnh | Cả máy dùng ~770 MB / 1.9 GB, còn 1.2 GB. frontend ~150 MB, backend ~100 MB, chatgpt-fake ~45 MB, database ~45 MB. App cũ vẫn chạy |
@@ -79,5 +80,5 @@ Lệnh hay dùng trên server (trong `/opt/gpt-shop-test`):
 ## 6. Còn phải làm
 
 1. Nên bật ufw: chỉ mở 22, 80, 443.
-2. Tài khoản test có mật khẩu dễ đoán và chưa bắt Google Authenticator, mà site đang mở ra Internet. Dữ liệu và ChatGPT đều là giả nên rủi ro thấp. Nếu muốn chặn người lạ thì thêm lớp mật khẩu nginx (Basic auth) như site `old.`.
+2. ~~Chặn người lạ~~: đã thêm lớp mật khẩu nginx ngày 13/12 (xem mục 4). Tài khoản app vẫn là tài khoản test, chưa bắt Google Authenticator.
 3. Trước khi chuyển sang `CHATGPT_MODE=real`: **dừng app cũ** (`systemctl stop gpt-shop-bot`, `systemctl disable gpt-shop-bot`). Nếu không, hai bên sẽ cùng dọn và cùng gỡ người trên các Team thật. Khi đó cũng đổi `TOTP_SETUP_REQUIRED=true` và tạo tài khoản thật.
