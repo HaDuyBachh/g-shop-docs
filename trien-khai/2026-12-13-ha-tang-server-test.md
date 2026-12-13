@@ -42,7 +42,7 @@
 | `APP_ORIGIN` | `https://upcoming-devtesting.axionintellex.shop` |
 | Lớp mật khẩu nginx | Basic auth, user `devtest`, file `/etc/nginx/.htpasswd-devtest` (chặn cả trang, trừ `/.well-known/acme-challenge/` cho certbot). **Mật khẩu chỉ ghi ở `GPT-Shop-Web/README.md`** (không nằm trong git), không ghi vào repo này |
 | nginx | `/etc/nginx/sites-available/upcoming-devtesting.axionintellex.shop` (certbot đã thêm phần HTTPS) |
-| gpt-fake | Mời, gỡ, hủy lời mời chờ 3–8 giây như ChatGPT thật (`WRITE_LATENCY_*` trong `compose.fake.yml`) |
+| gpt-fake | Mời, gỡ, hủy lời mời chờ 3–8 giây như ChatGPT thật (`WRITE_LATENCY_*`). Khách tự chấp nhận lời mời mới sau 30–60 giây (`AUTO_ACCEPT_*`). Cả hai trong `compose.fake.yml`. Kịch bản mẫu (khách `t1-khach..`, người lạ) vẫn nằm trong gpt-fake, nên khi bật dọn tự động thì hệ thống gỡ họ như người lạ; mỗi lần khởi động lại gpt-fake họ lại xuất hiện |
 | RAM lúc rảnh | Cả máy dùng ~770 MB / 1.9 GB, còn 1.2 GB. frontend ~150 MB, backend ~100 MB, chatgpt-fake ~45 MB, database ~45 MB. App cũ vẫn chạy |
 | Ổ cứng | 8 GB / 38 GB |
 
