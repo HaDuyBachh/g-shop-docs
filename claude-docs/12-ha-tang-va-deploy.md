@@ -16,8 +16,8 @@
 | Database | Postgres trên **Supabase**, vùng Singapore, kết nối qua **Session Pooler IPv4** `aws-1-ap-southeast-1.pooler.supabase.com:5432` |
 | Proxy ChatGPT | HTTP có xác thực `14.190.20.94:57882` (tài khoản proxy chỉ nằm trong `.env` server) |
 | HTTPS / reverse proxy | **nginx 1.24** (chạy từ 08/12), site `old.axionintellex.shop` → `127.0.0.1:3500`. Chứng chỉ Let's Encrypt qua certbot (plugin nginx, `certbot.timer` tự gia hạn). Cổng 80 chuyển sang HTTPS. Trang web có thêm lớp mật khẩu (Basic auth `Restricted`); `/api/` không có lớp này; `/api/auth/login` giới hạn 10 lần/phút mỗi IP (`conf.d/old-ratelimit.conf`). Gõ thẳng IP thì nhận 404 / 401 |
-| Docker | **Cài ngày 13/12**: Docker Engine 29.10 + Compose v5.8 (repo apt chính thức của Docker), bật tự khởi động. Chưa chạy container nào. Dùng cho bản mới |
-| Tên miền | `old.axionintellex.shop` (app cũ). `upcoming-devtesting.axionintellex.shop` đã trỏ về IP này, để test bản mới, **chưa có** site nginx hay chứng chỉ |
+| Docker | **Cài ngày 13/12**: Docker Engine 29.10 + Compose v5.8 (repo apt chính thức của Docker), bật tự khởi động. Chạy bản mới (project `gpt-shop-test`) |
+| Tên miền | `old.axionintellex.shop` (app cũ). `upcoming-devtesting.axionintellex.shop` → bản mới (Docker, `127.0.0.1:3000`), có HTTPS từ 13/12 |
 | Tường lửa | Trên máy **không có**: `ufw` inactive, iptables `INPUT ACCEPT`. Từ ngoài chỉ thấy mở 22, 80, 443 (3500, 8501, 8506 bị chặn), nên nhiều khả năng có tường lửa ở phía nhà cung cấp. Lưu ý: cổng Docker publish ra `0.0.0.0` sẽ đi vòng qua ufw, nên container chỉ publish `127.0.0.1:<cổng>` |
 | Cron | Không có cron của app (chỉ cron hệ thống). Mọi tác vụ nền chạy trong process Node |
 | Log | journald (`journalctl -u gpt-shop-bot`) + file `logs/YYYY-MM-DD.log` (~10 MB), tự xóa file cũ hơn 30 ngày |
@@ -245,9 +245,9 @@ Theo yêu cầu đã chốt trong `11-yeu-cau-moi.md` và sheet:
 6. Trỏ DNS, kiểm tra HTTPS và redirect OAuth, chạy hết sheet **11. Tiêu chí nghiệm thu**.
 7. Giữ server cũ ở trạng thái dừng một thời gian để quay lại nếu cần.
 
-## 9. Bản mới chạy thử trên server này (dự kiến)
+## 9. Bản mới chạy thử trên server này
 
-Ghi ngày 2026-12-13, chưa triển khai.
+**Đã chạy từ 2026-12-13** ở `https://upcoming-devtesting.axionintellex.shop`, thư mục `/opt/gpt-shop-test`, chỉ chế độ prod. Chi tiết và cách cập nhật: `trien-khai/2026-12-13-ha-tang-server-test.md`.
 
 | Việc | Cách làm |
 |---|---|

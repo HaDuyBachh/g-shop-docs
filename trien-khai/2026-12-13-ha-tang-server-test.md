@@ -22,22 +22,62 @@
 
 | Ngày | Việc | Kết quả |
 |---|---|---|
-| 13/12 | Cài Docker từ repo apt chính thức của Docker (`docker-ce`, `docker-compose-plugin`, `docker-buildx-plugin`) | Docker 29.10.2, Compose v5.8.1, bật tự khởi động. Chạy thử `hello-world` được, đã xóa image thử. App cũ và nginx vẫn chạy bình thường |
-| 13/12 | Sửa `claude-docs/12-ha-tang-va-deploy.md` theo thực tế | Thêm nginx, HTTPS, swap, Docker, tên miền test; bỏ các mục đã xử lý |
+| 13/12 | Cài Docker từ repo apt chính thức của Docker (`docker-ce`, `docker-compose-plugin`, `docker-buildx-plugin`) | Docker 29.10.2, Compose v5.8.1, bật tự khởi động. App cũ và nginx vẫn chạy bình thường |
+| 13/12 | Sửa `claude-docs/12-ha-tang-va-deploy.md` theo thực tế | Thêm nginx, HTTPS, swap, Docker, tên miền test |
+| 13/12 | Build image prod ở máy local, chuyển lên server, chạy cụm | **Chạy được** ở `https://upcoming-devtesting.axionintellex.shop` |
+| 13/12 | Site nginx mới + chứng chỉ Let's Encrypt | Hết hạn 13/03/2027, `certbot.timer` tự gia hạn. HTTP tự chuyển sang HTTPS. Site `old.` không đổi |
+| 13/12 | Dữ liệu ban đầu | 5 tài khoản test (`account.md`), 2 Team giả (`FAKE Team 01`, `FAKE Team 02`), không có khách, lượt bán hay log |
+| 13/12 | Kiểm tra bằng Playwright trên tên miền thật | owner, admin, fakeseller03 đăng nhập được, `/teams` hiện 2 Team (0/25, 0/17), không có lỗi trang |
 
-## 4. Cách làm đã chốt
+## 4. Bản đang chạy trên server
 
-- **Build image ở máy local**, rồi mới chuyển lên server. Không build trên server, vì Next.js build cần nhiều RAM hơn 1.9 GB.
-- Chuyển image bằng `docker save | gzip` → `scp` → `docker load` (chưa có registry riêng).
-- Chạy bằng `docker/compose.yml` + `compose.prod.yml` + `compose.fake.yml`. Chỉ frontend có cổng trên máy chủ, và chỉ ở `127.0.0.1:3000`. Không publish cổng ra `0.0.0.0`, vì cổng Docker publish sẽ đi vòng qua ufw.
-- nginx thêm một site mới `upcoming-devtesting.axionintellex.shop` → `127.0.0.1:3000`, lấy chứng chỉ bằng `certbot --nginx`. Không sửa site `old.`.
+| Mục | Giá trị |
+|---|---|
+| Thư mục | `/opt/gpt-shop-test` |
+| Chế độ | **Chỉ prod**: `APP_ENV=prod`, `CHATGPT_MODE=fake`, `TOTP_SETUP_REQUIRED=false`, `MAIL_MODE=off`. Server **không build và không chạy dev** |
+| Project Docker | `gpt-shop-test` (image `gpt-shop-test-frontend`, `-backend`, `-migrate`, `-chatgpt-fake`; database dùng `postgres:16-bookworm`) |
+| Cổng | Chỉ frontend, ở `127.0.0.1:3000`. nginx proxy vào đó |
+| File trên server | `.env` (công tắc + `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`), `docker/.env` (secret, quyền `600`), `docker/compose.yml`, `compose.fake.yml`, `compose.prod.yml`, `docker/postgres/init.sh`, `database/scripts/setup.sql`, `chatgpt-fake/seed/default.json`. Các thư mục `backend/`, `frontend/` để trống, chỉ để compose không báo thiếu |
+| Secret | Sinh mới trên server bằng `openssl rand -hex`, không ai in ra, không giống bản dev. Chỉ nằm trong `/opt/gpt-shop-test/docker/.env` |
+| `APP_ORIGIN` | `https://upcoming-devtesting.axionintellex.shop` |
+| nginx | `/etc/nginx/sites-available/upcoming-devtesting.axionintellex.shop` (certbot đã thêm phần HTTPS) |
+| gpt-fake | Mời, gỡ, hủy lời mời chờ 3–8 giây như ChatGPT thật (`WRITE_LATENCY_*` trong `compose.fake.yml`) |
+| RAM lúc rảnh | Cả máy dùng ~770 MB / 1.9 GB, còn 1.2 GB. frontend ~150 MB, backend ~100 MB, chatgpt-fake ~45 MB, database ~45 MB. App cũ vẫn chạy |
+| Ổ cứng | 8 GB / 38 GB |
 
-## 5. Còn phải làm
+## 5. Cập nhật bản mới (lặp lại mỗi lần)
 
-1. Trên server: tạo thư mục cho bản mới, chép các file compose và `.env` prod (secret sinh mới, không dùng lại secret dev).
-2. Ở local: build image (frontend, backend, database/migrate, chatgpt-fake) với cấu hình prod, rồi `docker save`.
-3. Chuyển image lên server, `docker load`, chạy compose. Chạy migration, tạo tài khoản test.
-4. Thêm site nginx, chạy certbot, kiểm tra HTTPS.
-5. Kiểm tra RAM khi cả cụm chạy cùng app cũ (dự kiến 600–900 MB cho cụm mới).
-6. Nên bật ufw: chỉ mở 22, 80, 443.
-7. Trước khi chuyển sang `CHATGPT_MODE=real`: **dừng app cũ** (`systemctl stop gpt-shop-bot`, `systemctl disable gpt-shop-bot`). Nếu không, hai bên sẽ cùng dọn và cùng gỡ người trên các Team thật.
+Ở máy local, thư mục `GPT-Shop-Web/`:
+
+```bash
+# 1. Build image prod (tên project riêng, không đè image dev)
+docker compose -p gpt-shop-test -f docker/compose.yml -f docker/compose.fake.yml -f docker/compose.prod.yml \
+    --env-file .env --env-file docker/.env build migrate backend chatgpt-fake frontend
+
+# 2. Chuyển image lên server (~1-2 phút)
+docker save gpt-shop-test-frontend gpt-shop-test-backend gpt-shop-test-migrate gpt-shop-test-chatgpt-fake \
+    | gzip -1 | ssh -i <SSH_KEY> root@45.124.95.122 'gunzip | docker load'
+
+# 3. Nếu file compose đổi: scp docker/compose*.yml lên /opt/gpt-shop-test/docker/
+
+# 4. Chạy lại trên server (migration tự chạy trước backend)
+ssh -i <SSH_KEY> root@45.124.95.122 'cd /opt/gpt-shop-test && docker compose up -d --no-build && docker image prune -f'
+```
+
+`<SSH_KEY>`: xem `claude-docs/12-ha-tang-va-deploy.md` mục 2.
+
+Lệnh hay dùng trên server (trong `/opt/gpt-shop-test`):
+
+| Lệnh | Việc |
+|---|---|
+| `docker compose ps` | Xem container |
+| `docker compose logs -f backend` | Xem log |
+| `docker compose exec database psql -U gptshop -d gpt_shop` | Mở psql |
+| `docker compose exec backend node_modules/.bin/tsx scripts/fake-scenario.ts /fake-seed/default.json --replace` rồi `docker compose restart chatgpt-fake` | Nạp lại kịch bản giả đầy đủ (40 khách) |
+| `docker compose down` | Tắt cụm. Dữ liệu vẫn còn trong volume `gpt-shop-test_pgdata` |
+
+## 6. Còn phải làm
+
+1. Nên bật ufw: chỉ mở 22, 80, 443.
+2. Tài khoản test có mật khẩu dễ đoán và chưa bắt Google Authenticator, mà site đang mở ra Internet. Dữ liệu và ChatGPT đều là giả nên rủi ro thấp. Nếu muốn chặn người lạ thì thêm lớp mật khẩu nginx (Basic auth) như site `old.`.
+3. Trước khi chuyển sang `CHATGPT_MODE=real`: **dừng app cũ** (`systemctl stop gpt-shop-bot`, `systemctl disable gpt-shop-bot`). Nếu không, hai bên sẽ cùng dọn và cùng gỡ người trên các Team thật. Khi đó cũng đổi `TOTP_SETUP_REQUIRED=true` và tạo tài khoản thật.
