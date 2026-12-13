@@ -1,6 +1,6 @@
 # 12 — Hạ tầng, khóa bí mật và cách deploy (để chuyển sang dự án mới)
 
-> Kiểm tra thực tế trên server ngày **2026-12-07** (chỉ đọc, không sửa gì). Nếu khác với `08-ops-config.md` thì **file này đúng hơn**.
+> Kiểm tra thực tế trên server ngày **2026-12-07**, kiểm tra lại ngày **2026-12-13** (nginx, HTTPS, swap, cài Docker). Nếu khác với `08-ops-config.md` thì **file này đúng hơn**.
 >
 > **Không ghi giá trị bí mật vào file này** (mật khẩu DB, JWT secret, tài khoản proxy, OAuth secret, token Team). File chỉ ghi *tên* key, ý nghĩa, giá trị không nhạy cảm và **chỗ đang cất giá trị thật** (mục 2).
 
@@ -8,15 +8,17 @@
 
 | Thành phần | Hiện trạng |
 |---|---|
-| Server | VPS `45.124.95.122` (hostname `shop-bot-server`), Ubuntu 24.04.2, 1.9 GB RAM, ổ 38 GB (dùng 14%) |
+| Server | VPS `45.124.95.122` (hostname `shop-bot-server`), Ubuntu 24.04.2, 2 nhân Xeon Silver 4210R, 1.9 GB RAM (lúc rảnh dùng ~450 MB), **swap 2 GB** (`/swapfile`), ổ 38 GB (dùng 5.5 GB, 15%) |
 | Đăng nhập server | `root` qua SSH key (file key: mục 2) |
-| App | 1 process Node `v20.20.2` (npm `10.8.2`, `/usr/bin/node`), chạy `node src/server.js`, nghe **cổng 3500 trên mọi địa chỉ** (`*:3500`) |
+| App | 1 process Node `v20.20.2` (npm `10.8.2`, `/usr/bin/node`), chạy `node src/server.js`, ~100 MB RAM. Nghe `*:3500` trên mọi địa chỉ, nhưng từ Internet vào `:3500` bị chặn (ngày 13/12), có lẽ do tường lửa của nhà cung cấp VPS. Người dùng vào qua nginx |
 | Thư mục app | `/opt/gpt_shop_bot` |
 | Service | systemd `gpt-shop-bot` (`Restart=always`, `RestartSec=5`) |
 | Database | Postgres trên **Supabase**, vùng Singapore, kết nối qua **Session Pooler IPv4** `aws-1-ap-southeast-1.pooler.supabase.com:5432` |
 | Proxy ChatGPT | HTTP có xác thực `14.190.20.94:57882` (tài khoản proxy chỉ nằm trong `.env` server) |
-| HTTPS / reverse proxy | **Không có.** Caddy, nginx, apache đều không chạy. Web đang mở thẳng `http://45.124.95.122:3500` |
-| Tường lửa | **Không có.** `ufw` inactive, iptables `INPUT ACCEPT` |
+| HTTPS / reverse proxy | **nginx 1.24** (chạy từ 08/12), site `old.axionintellex.shop` → `127.0.0.1:3500`. Chứng chỉ Let's Encrypt qua certbot (plugin nginx, `certbot.timer` tự gia hạn). Cổng 80 chuyển sang HTTPS. Trang web có thêm lớp mật khẩu (Basic auth `Restricted`); `/api/` không có lớp này; `/api/auth/login` giới hạn 10 lần/phút mỗi IP (`conf.d/old-ratelimit.conf`). Gõ thẳng IP thì nhận 404 / 401 |
+| Docker | **Cài ngày 13/12**: Docker Engine 29.10 + Compose v5.8 (repo apt chính thức của Docker), bật tự khởi động. Chưa chạy container nào. Dùng cho bản mới |
+| Tên miền | `old.axionintellex.shop` (app cũ). `upcoming-devtesting.axionintellex.shop` đã trỏ về IP này, để test bản mới, **chưa có** site nginx hay chứng chỉ |
+| Tường lửa | Trên máy **không có**: `ufw` inactive, iptables `INPUT ACCEPT`. Từ ngoài chỉ thấy mở 22, 80, 443 (3500, 8501, 8506 bị chặn), nên nhiều khả năng có tường lửa ở phía nhà cung cấp. Lưu ý: cổng Docker publish ra `0.0.0.0` sẽ đi vòng qua ufw, nên container chỉ publish `127.0.0.1:<cổng>` |
 | Cron | Không có cron của app (chỉ cron hệ thống). Mọi tác vụ nền chạy trong process Node |
 | Log | journald (`journalctl -u gpt-shop-bot`) + file `logs/YYYY-MM-DD.log` (~10 MB), tự xóa file cũ hơn 30 ngày |
 | Sao lưu | **Không có sao lưu tự động.** `backups/` trên server gần như rỗng; chỉ có bản chạy tay ở máy local |
@@ -205,15 +207,15 @@ journalctl -u gpt-shop-bot --since "24 hours ago" --no-pager | grep -E "\[ERROR\
 
 | Mức | Vấn đề | Nên làm |
 |---|---|---|
-| Cao | Web chạy **HTTP thường** trên `:3500`. Mật khẩu và token đăng nhập đi qua mạng không mã hóa | Cài Caddy (`<domain> { reverse_proxy 127.0.0.1:3500 }`, tự lấy Let's Encrypt), cho app nghe `127.0.0.1` |
-| Cao | **Không có tường lửa** | `ufw allow OpenSSH; ufw allow 80,443/tcp; ufw enable` (chặn 3500, 8501, 8506 từ ngoài) |
+| Trung bình | Trên máy **không bật tường lửa**, đang trông vào tường lửa của nhà cung cấp | `ufw allow OpenSSH; ufw allow 80,443/tcp; ufw enable`. App cũ vẫn nên đổi sang nghe `127.0.0.1:3500` |
 | ~~Cao~~ Đã xử lý | Adminer (`:8506`) và Streamlit (`:8501`) của `claude_slot_bot` mở ra Internet | **Đã tắt 07/12** (stop + disable cả 5 service) |
+| ~~Cao~~ Đã xử lý | Web chạy HTTP thường trên `:3500` | **Từ 08/12** có nginx + HTTPS cho `old.axionintellex.shop`, cổng 3500 không vào được từ ngoài |
 | Cao | **Không có sao lưu tự động** | Bản mới: sao lưu hằng ngày theo `11` §9. Trước mắt chạy `backup-db.js` định kỳ |
 | Trung bình | Local và production **dùng chung DB** | Bản mới: tạo DB riêng cho dev/mô phỏng |
 | Trung bình | Đăng nhập server bằng `root` (dự án khác trên server đã tắt) | Server riêng hoặc user riêng cho app; SSH chỉ cho phép dùng key |
 | Thấp | `.env` trên server ghi `DISABLE_AUTO_CLEANUP=true` nhưng không có tác dụng, dễ hiểu nhầm | Bỏ dòng đó; bản mới chỉ để **một** chỗ bật/tắt (setting trong DB) |
 | Thấp | `.env` local còn proxy cũ đã chết | Cập nhật hoặc xóa |
-| Thấp | `08-ops-config.md` ghi đã có Caddy + ufw | Không đúng thực tế; file này thay phần đó |
+| Thấp | `08-ops-config.md` ghi đã có Caddy + ufw | Không đúng thực tế: là nginx (không phải Caddy) và chưa có ufw; file này thay phần đó |
 
 ## 7. Key và cấu hình cần thêm cho bản mới (React + Node)
 
@@ -236,9 +238,22 @@ Theo yêu cầu đã chốt trong `11-yeu-cau-moi.md` và sheet:
 ## 8. Các bước chuyển sang hệ thống mới
 
 1. Lấy `.env` production (mục 2) và chạy `node scripts/backup-db.js` để có bản dữ liệu đầy đủ.
-2. Dựng server hoặc thư mục mới: Node 20, Caddy, ufw. Không cài chung với dự án khác nếu được.
+2. Dựng server hoặc thư mục mới: Docker (đã cài), nginx + certbot (đã có), ufw. Không cài chung với dự án khác nếu được.
 3. Tạo `.env` mới theo mục 7. Sinh lại toàn bộ secret, không dùng lại secret cũ dev đã biết.
 4. Nhập dữ liệu, rồi đối chiếu từng Team với ChatGPT cho tới khi khớp (sheet **12. Lưu ý khi triển khai**).
 5. **Dừng service cũ** (`server_bots.sh stop`, `systemctl disable gpt-shop-bot`) rồi mới bật dọn tự động ở bản mới.
 6. Trỏ DNS, kiểm tra HTTPS và redirect OAuth, chạy hết sheet **11. Tiêu chí nghiệm thu**.
 7. Giữ server cũ ở trạng thái dừng một thời gian để quay lại nếu cần.
+
+## 9. Bản mới chạy thử trên server này (dự kiến)
+
+Ghi ngày 2026-12-13, chưa triển khai.
+
+| Việc | Cách làm |
+|---|---|
+| Tên miền | `upcoming-devtesting.axionintellex.shop` (đã trỏ về `45.124.95.122`) |
+| Build | **Build image ở máy local** rồi chuyển lên (`docker save` / `docker load` hoặc registry). Không build trên server: 1.9 GB RAM không đủ cho Next.js build |
+| Chạy | Docker Compose (`docker/compose.prod.yml`) với `CHATGPT_MODE=fake`. Container chỉ publish `127.0.0.1:<cổng>` |
+| Cổng vào | Thêm site nginx mới proxy vào frontend, lấy chứng chỉ bằng `certbot --nginx -d upcoming-devtesting.axionintellex.shop`. Site `old.` giữ nguyên |
+| RAM | Cụm mới khoảng 600–900 MB, cộng app cũ ~100 MB: vừa 1.9 GB, có swap 2 GB đỡ |
+| Chạy chung app cũ | An toàn khi bản mới ở chế độ **fake** (không gọi ChatGPT thật). Trước khi chuyển sang `CHATGPT_MODE=real` **phải dừng app cũ**, nếu không hai bên cùng dọn và cùng gỡ người trên Team thật |
