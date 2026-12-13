@@ -16,7 +16,7 @@
   - Một nhãn Tình trạng cho mỗi người, cột Kiểm tra ghi lần cuối kiểm tra trên ChatGPT ("12 phút trước"), quá 1 giờ thì chữ màu cam; rê chuột xem giờ chính xác
   - Lọc: tìm email hoặc người bán; Đã mời / Đã gỡ / Tất cả; nút nhãn có số lượng; "Cần xử lý"; ngày hết hạn; ngày thêm; Owner lọc thêm theo người bán và xuất CSV
   - Bộ lọc nằm trên URL, gửi link là người khác thấy đúng danh sách đang lọc
-  - Backend lọc, đếm và trả từng trang 50 dòng (`GET /teams/v1/teams/:teamId/members`), nút Trang trước / Trang sau; gõ tìm kiếm thì chờ 250 ms mới hỏi backend. Xuất Excel lấy đủ mọi dòng đang lọc từ `…/members/export` (chỉ Owner, tối đa 20.000 dòng). Đã thử với 2.020 thành viên: trang Team tải khoảng 0,3 giây, mỗi lần đổi trang hoặc lọc khoảng 0,5 giây
+  - Backend lọc, đếm và trả từng trang 50 dòng (`GET /teams/v1/teams/:teamId/members`), ô số trang kèm Trước / Sau; gõ tìm kiếm thì chờ 250 ms mới hỏi backend. Xuất Excel lấy đủ mọi dòng đang lọc từ `…/members/export` (chỉ Owner, tối đa 20.000 dòng). Đã thử với 2.020 thành viên: trang Team tải khoảng 0,3 giây, mỗi lần đổi trang hoặc lọc khoảng 0,5 giây
 
 ## Quyết định 2026-12-08: trạng thái thành viên
 
@@ -53,7 +53,7 @@ Tab **Đối chiếu ChatGPT** (Owner, Admin):
 - Job chạy nền; màn hình hỏi lại mỗi 1,5 giây, hiện tiến độ đọc danh sách, xong thì tải lại số liệu của trang. Mất kết nối backend (ví dụ đang khởi động lại) thì báo "Đang thử lại…" và hỏi tiếp khoảng 2 phút rồi mới dừng.
 - Team tạm dừng: tắt Đối chiếu và Kiểm tra email. Admin bị giới hạn bấm (mặc định 5 phút mỗi Team): hiện lại kết quả lần trước kèm giờ.
 
-Tab **Người ngoài hệ thống** (8.3): đọc `stranger_sightings`, mỗi dòng một nhãn: Đang trong Team / Lời mời còn đó / Gỡ thất bại (đỏ) hoặc Đã gỡ / Đã hủy lời mời / Đã tự rời / Đã thành khách hoặc miễn trừ (xám). Ghi chú: từng có quyền quản trị, số lần quay lại. Phân trang ở backend, 50 dòng một trang (nút Trang trước / Trang sau); người còn trong Team xếp trước, mới nhất trước. Sau mỗi lần đối chiếu hoặc dọn, bảng về trang 1.
+Tab **Người ngoài hệ thống** (8.3): đọc `stranger_sightings`, mỗi dòng một nhãn: Đang trong Team / Lời mời còn đó / Gỡ thất bại (đỏ) hoặc Đã gỡ / Đã hủy lời mời / Đã tự rời / Đã thành khách hoặc miễn trừ (xám). Ghi chú: từng có quyền quản trị, số lần quay lại. Phân trang ở backend, 50 dòng một trang (ô số trang kèm Trước / Sau); người còn trong Team xếp trước, mới nhất trước. Sau mỗi lần đối chiếu hoặc dọn, bảng về trang 1.
 
 Team bị hệ thống tự tạm dừng (gỡ leo quyền thất bại, Gmail owner mất quyền) hiện nhãn đỏ **Tự tạm dừng**; rê chuột xem lý do.
 

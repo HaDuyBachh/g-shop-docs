@@ -257,7 +257,7 @@ Quyết định khi làm:
 - Bị Cloudflare chặn: lưu `chatgpt_blocked_until` (6 giờ), dọn tự động nghỉ tới lúc đó; bấm tay (đối chiếu, kiểm tra email, "Dọn ngay") vẫn gọi được, vì đó là Admin tự quyết (Owner chốt 2026-12-08).
 - Bấm "Tạm dừng" khi lượt dọn tự động của Team đó đang chạy: lượt đó vẫn dọn hết, lượt sau mới bỏ qua Team (Owner chốt 2026-12-08).
 - Team đã ngừng dùng bị bỏ qua ở mọi chỗ: danh sách Team, dọn tự động, lưu kết quả quét, cảnh báo ở Tổng quan, script dữ liệu giả.
-- **Danh sách dài phải phân trang ở backend** (Owner chốt 2026-12-08): 50 dòng một trang, `?page=`, trả kèm tổng số (`contract/paging.ts`, giao diện dùng `modules/ui/components/Pager`). Đã áp dụng:
+- **Danh sách dài phải phân trang ở backend** (Owner chốt 2026-12-08): 50 dòng một trang, `?page=`, trả kèm tổng số (`contract/paging.ts`, giao diện dùng `modules/ui/components/Pager`: ô số trang 1 2 3 … kèm ‹ Trước / Sau ›, căn giữa, trang đang xem viền xanh dương nhạt; luôn hiện trang đầu, trang cuối và hai trang kề trang đang xem). Đã áp dụng:
   - Tab Thành viên: lọc, đếm theo nhãn và phân trang bằng SQL (`GET /teams/v1/teams/:teamId/members`); Xuất Excel lấy đủ mọi dòng đang lọc (`…/members/export`, chỉ Owner, tối đa 20.000 dòng).
   - Tab Người ngoài hệ thống (`…/strangers`).
   - Cảnh báo ở Tổng quan (`GET /alerts/v1/alerts?page=`).

@@ -24,3 +24,10 @@
 - Tính tiền (tổng ngày × giá một ngày): sheet ghi "sau này nếu cần", chưa làm.
 
 Code: `frontend/modules/settlements/` (component, chữ, dựng file Excel ở `xlsx/`), `frontend/api/settlements/` (đọc và Server Action). `frontend/app/(app)/settlements/` chỉ ghép lại.
+
+## Bố cục (đợt giao diện, chủ dự án chốt 2026-12-12)
+
+- Bảng kết toán chỉ còn nút "Xem chi tiết". Nút "Đóng kỳ" chỉ có ở trang `/settlements/[sellerId]`, nơi liệt kê các lượt sẽ chốt.
+- Trang chi tiết vẫn nhận `?dong-ky=1` (mở ngay màn xác nhận), nhưng bảng không còn tạo link này.
+- Các bảng Kết toán căn giữa theo chiều dọc. Tiêu đề cột số được xuống 2 dòng.
+- Di chuột vào hàng thì hàng sáng lên. Bấm chỗ nào trên hàng cũng mở trang chi tiết, Ctrl/Cmd + bấm thì mở tab mới (`modules/ui/components/LinkRow`).

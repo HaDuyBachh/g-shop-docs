@@ -22,6 +22,19 @@
 
 - Seller: nút **Xin chuyển quyền** dưới email "đang có người quản lý" trong kết quả tra cứu, và dưới email bị báo "Có người quản lý" trong kết quả mời. Mở hộp ghi chú rồi gửi yêu cầu cho Owner (4.2 #2, #3; 1.2 #3, #4). Owner và Admin không có nút này.
 
+## Bố cục (đợt giao diện, chủ dự án chốt 2026-12-12)
+
+- Một cột: form Mời ở trên, dưới là kết quả Tra cứu / Mời, rồi hai danh sách cần chú ý.
+- Form chia đôi trên màn rộng (xếp dọc khi ≤900px):
+  - trái: ô Email;
+  - phải: Team; Gói là 3 nút liền nhau "30 ngày / 365 ngày / Tự nhập" (gói đang chọn viền và chữ xanh dương nhạt, không tô nền),
+    ô số ngày chỉ hiện khi chọn Tự nhập; hai nút Tra cứu / Mời chia đôi (Mời viền và chữ xanh lá, không tô nền).
+- Hai danh sách "Sắp hết hạn" và "Bị dọn tự động gỡ hôm nay" mỗi cái có phân trang riêng
+  (ô số trang kèm Trước / Sau, cỡ trang theo backend: 50 khách).
+- Bảng kết quả Tra cứu và Mời chỉ còn 2 cột:
+  - Email; ở bảng Mời, dòng phụ dưới email ghi Team · hạn;
+  - Kết quả: nhãn, ghi chú bên dưới, và nút Xin chuyển quyền.
+
 ## Chưa làm
 
 - Không còn việc của cụm 2 ở trang này (Mời lại, Gia hạn, Mua lại nằm ở `/customers`).

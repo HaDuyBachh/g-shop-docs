@@ -19,3 +19,8 @@
 - **Không có đổi vai trò** (Owner chốt 2026-12-11): cần vai trò khác thì tạo tài khoản mới.
 
 Code: `frontend/modules/sellers/` (component), `frontend/api/sellers/` (Server Action, gọi API). `frontend/app/(app)/sellers/page.tsx` và `[userId]/page.tsx` chỉ ghép lại.
+
+## Bố cục (đợt giao diện, 2026-12-12)
+
+- `/sellers/[userId]`: khung Tài khoản và Hồ sơ nằm cạnh nhau (một cột khi ≤1100px), Phiên đang mở rộng hết bên dưới.
+- Không khung nào giới hạn chiều rộng nữa.

@@ -2,7 +2,7 @@
 
 - **Ai dùng:** Owner: mọi khách. Seller: chỉ khách của mình (lọc ở backend). Admin: xem mọi khách, không xuất; Gỡ, Mời lại, Gia hạn, Mua lại chỉ khách của mình khi được bật bán thử.
 - **Đặc tả:** xlsx 2.1–2.6 (Đổi email: 2.4); 1.3 (Mua lại); 4.2 (nút xin chuyển quyền); 10.1 #2. Docs `11` §2, §3, §5. (`zz_bach_docs/claude-docs/`)
-- **Route con (sẽ có):** `/customers/[memberId]`: chi tiết 1 chỗ (1 email trong 1 Team), lịch sử sử dụng, lượt bán.
+- **Route con:** `/customers/[memberId]`: chi tiết 1 khách (1 email trong 1 Team). Lịch sử đầy đủ vẫn ở `/history/customers/[memberId]`.
 - **Backend:** Module `customers` (danh sách, xuất, kiểm tra đã vào Team, Gỡ, Hủy bảo lưu); Mời lại, Gia hạn, Mua lại, Đổi email chạy ở module `invites` (dùng chung luồng Mời).
 - **Bảng DB:** `members` (đổi email / đổi Team = member mới, `previous_member_id`), `member_stints`, `member_events`, `sales`, `audit_log`, `approval_requests`, `removed_reasons`; mẫu COPY NỘI DUNG ở `app_settings.copy_template`.
 
@@ -68,7 +68,16 @@ Nút **Đổi email** trong cột Thao tác (cùng quyền như Gỡ), chỉ hi�
 
 ## Đã có (cụm 2 đợt 8, 2026-12-10)
 
-- Link **Lịch sử** dưới tên Team của mỗi dòng: mở lịch sử sử dụng của khách ở `/history/customers/[memberId]` (2.5 #11). Đặt ở trang Lịch sử bán hàng thay vì `/customers/[memberId]` như dự kiến cũ, để Seller cũ vẫn mở được khách đã chuyển đi. Chi tiết: `pages/history.md`.
+- Link **Lịch sử** dưới tên Team của mỗi dòng (bỏ 2026-12-12: nay ở trang chi tiết): mở lịch sử sử dụng của khách ở `/history/customers/[memberId]` (2.5 #11). Đặt ở trang Lịch sử bán hàng thay vì `/customers/[memberId]` như dự kiến cũ, để Seller cũ vẫn mở được khách đã chuyển đi. Chi tiết: `pages/history.md`.
+
+## Bố cục (đợt giao diện, chủ dự án chốt 2026-12-12)
+
+- Bảng gọn, 1 dòng mỗi khách: **Khách** (email, Team ở dòng phụ) · **Hạn dùng** · **Trên ChatGPT** · **Người bán** (Owner, Admin) · nút **⋯**.
+- **Hạn dùng** viết theo thời gian còn lại: nhãn "Còn 9 ngày" / "Còn dưới 1 ngày" / "Hết hạn" / "Không thời hạn" / "Đã gỡ", dòng phụ "đến 22/12/2026" (hết hạn: "từ …"; đã gỡ: "gỡ … · bảo lưu …"). Giờ chính xác và lý do gỡ hiện khi rê chuột.
+- **Trên ChatGPT** chỉ còn nhãn; giờ kiểm tra lần cuối hiện khi rê chuột. Nút Kiểm tra chuyển vào menu ⋯.
+- Nút **⋯** mở menu có icon: Xem chi tiết, Sao chép email, Sao chép nội dung gửi khách, Kiểm tra trên ChatGPT; nhóm bán (Mời lại, Gia hạn, Mua lại, Đổi email); nhóm gỡ màu đỏ (Gỡ khỏi Team, Hủy bảo lưu). Chỉ hiện mục người đọc được làm. Bỏ cột "Liên hệ" (2 nút COPY) và link "Lịch sử" dưới Team. Danh sách dưới form Mời dùng cùng bảng (menu chỉ có xem và sao chép).
+- Bấm email mở **trang chi tiết** `/customers/[memberId]`: Hạn dùng, Trên ChatGPT, Người bán (Owner, Admin), Mời lúc; mọi thao tác bày thẳng thành nút có icon, không gói vào menu (chủ dự án chốt 2026-12-12): Sao chép email, Sao chép nội dung, Kiểm tra trên ChatGPT, Mời lại / Gia hạn / Mua lại / Đổi email, và nút đỏ Gỡ khỏi Team / Hủy bảo lưu đẩy sang mép phải; chỉ hiện nút người đọc được làm; 5 hoạt động gần nhất và link "Xem toàn bộ lịch sử". Backend chưa có route đọc 1 khách nên trang đọc lịch sử của khách (kiểm tra quyền, lấy email) rồi lọc danh sách theo email đó.
+- Phân trang: backend cố định 50 dòng mỗi trang (`PAGE_SIZE` trong contract).
 
 ## Sẽ có
 
