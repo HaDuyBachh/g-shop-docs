@@ -16,7 +16,7 @@ Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 | Cấu trúc DB | Một phần | Migration 0001–0012: đủ bảng cho người dùng, Team, member, lượt bán, kết toán, nhật ký, email, job ChatGPT, người lạ, cảnh báo; 0012: lịch sử khách, quyền theo user, yêu cầu duyệt, thông báo | — |
 | 3.1 Quản lý Team | Một phần | Thêm, sửa, tạm dừng, ngừng dùng, token mã hóa, email miễn trừ, danh sách thành viên; có ghi nhật ký | — |
 | **Adapter ChatGPT** (nền cho 1, 2, 3, 7) | Xong (đã nối vào app ở cụm 1) | `backend/src/shared/chatgpt/`: transport, quét đủ trang, hàng chờ theo Team, khóa, lệnh mời / gỡ / hủy invite / tra email có kiểm tra lại sau timeout; job chạy nền (`chatgpt_jobs`, module `jobs`). Test cả với `chatgpt-fake` | — |
-| **Ghi nhật ký** (`audit_log`, nền cho mọi thao tác) | Xong (phần ghi) | `shared/audit`: `record`, `begin`/`step`/`finish`, ghi bù khi DB lỗi, che bí mật; hash chain do trigger DB (migration 0009); `access_log` cho mọi request; dòng `PERMISSION_DENIED`; module teams đã ghi đủ | — |
+| **Ghi nhật ký** (`audit_log`, nền cho mọi thao tác) | Xong (phần ghi) | `shared/audit`: `record`, `begin`/`step`/`finish`, ghi bù khi DB lỗi, che bí mật; hash chain do trigger DB (migration 0009); `access_log` cho mọi request người dùng gửi (request trang tự gửi định kỳ chỉ ghi khi lỗi, chốt 2026-12-15); cây root/step/result (migration 0023, 2026-12-15); dòng `PERMISSION_DENIED`; module teams đã ghi đủ | — |
 | 1 Mời thành viên | Xong | Cụm 2: Mời, tra cứu, Mua lại (1.1–1.3) | — |
 | 2 Quản lý member | Xong | Cụm 2: danh sách khách, COPY, Gia hạn, Đổi email, Gỡ, Mời lại, lịch sử sử dụng (2.1–2.6) | — |
 | 3.2 Đối chiếu | Xong | Cụm 1: tab Đối chiếu ChatGPT ở trang Team | — |
@@ -352,10 +352,10 @@ Việc nợ khi tính năng đầu tiên dùng adapter: ~~tạo client và job r
 
 Quyết định:
 - **Hash chain do trigger trong DB tính** (migration 0009), app không tính. Thứ tự nối là cột `chain_seq` gán trong khóa, không phải `id`; thiếu `chain_seq` nghĩa là có dòng bị xóa. Xóa các dòng mới nhất chỉ phát hiện được khi so với hash đã gửi ra ngoài (`verify(latest)`).
-- `audit_log` chỉ thêm, nên một thao tác nhiều bước là nhiều dòng chung `operation_id`: dòng `pending` → các dòng con → dòng kết quả, đều trỏ `parent_id` về dòng `pending`.
+- `audit_log` chỉ thêm, nên một thao tác nhiều bước là nhiều dòng chung `operation_id`: dòng `pending` → các dòng con → dòng kết quả, đều trỏ `parent_id` về dòng `pending`. **Thay ngày 2026-12-15 (migration 0023):** cây `root` → `step` (→ `result` của bước) → `result`, cột `row_kind`, `trace_id`, `job_id`; xem `pages/logs.md`.
 - Ghi bù: dòng kết quả không ghi được thì giữ trong bộ nhớ, ghi đầy đủ vào log process, thử lại mỗi 30 giây, theo đúng thứ tự. Trong lúc còn dòng chờ, `begin` không cho bắt đầu thao tác ChatGPT mới.
 - Dòng bị DB từ chối vì dữ liệu sai (ví dụ team id không tồn tại) được ghi lại một lần, chuyển các id vào `metadata.unlinked`, để không kẹt hàng chờ.
-- `access_log` ghi **mọi** request (kể cả chưa đăng nhập), không chỉ các lệnh xem; chi tiết nghiệp vụ nằm ở `audit_log`.
+- `access_log` ghi **mọi** request (kể cả chưa đăng nhập), không chỉ các lệnh xem; chi tiết nghiệp vụ nằm ở `audit_log`. **Đổi ngày 2026-12-15 (Owner):** 4 route trang tự gửi định kỳ (kiểm tra phiên, đếm thông báo, theo dõi job, mốc thay đổi danh sách khách) không ghi, trừ khi lỗi; xem `pages/logs.md` mục Quyết định.
 - Module teams: `TEAM_CREATED`, `TEAM_UPDATED` (cũ → mới, token chỉ ghi `[changed]`), `TEAM_PAUSED`, `TEAM_RESUMED`, `TEAM_RETIRED`, `TEAM_EXEMPTION_ADDED`, `TEAM_EXEMPTION_REMOVED`; thất bại ghi `error` kèm mã lỗi.
 
 Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; hằng ngày gửi `chain_seq` + `hash` mới nhất ra ngoài và chạy `verify`; báo Owner khi còn dòng chờ ghi bù hoặc khi có `denied` (hiện mới có hook `onBacklog`); hạn giữ `access_log`.

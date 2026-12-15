@@ -106,6 +106,7 @@ Trang `/logs` luôn hiện tên tiếng Việt kèm mã gốc lưu trong databas
 | `SEAT_FREED_FOR_INVITE` | Giải phóng chỗ để mời | Team đầy: gỡ một chỗ không hợp lệ để có chỗ mời khách. |
 | `SEAT_REMOVE_SKIPPED` | Bỏ qua lệnh gỡ | Kiểm tra lại ngay trước khi gỡ thấy không nên gỡ nữa (đã gia hạn, được miễn…). |
 | `SEAT_EMAIL_CHECKED` | Kiểm tra email trong Team | Xem một email hiện đang ở trạng thái nào trên ChatGPT. |
+| `SEAT_STATE_UPDATED` | Cập nhật trạng thái khách | Bước của một lần kiểm tra: khách khác của Team được cập nhật trạng thái từ cùng lần đọc ChatGPT. |
 | `CHATGPT_BLOCKED` | ChatGPT chặn truy cập | ChatGPT chặn hệ thống; mọi việc gọi ChatGPT tạm dừng một thời gian. |
 
 ### Bán hàng và quyết toán
