@@ -111,10 +111,10 @@ Không còn owner farm, bảng giá theo farm hay slot-day. Kết toán = **tổ
 
 ## 9. Sao lưu
 
-- Hằng ngày lúc 3h (giờ VN) sao lưu toàn bộ DB, nén, **mã hóa bằng khóa công khai** (khóa giải mã chỉ Owner giữ, cất ở ít nhất 2 nơi). Owner bấm "Sao lưu ngay" được.
-- **Máy chủ giữ nguyên** các bản trong thư mục sao lưu. Mỗi bản được đẩy lên Google Drive qua một **Apps Script do Owner sở hữu**: cổng này chỉ tạo file mới, hệ thống không xóa hay sửa được. Drive giữ tất cả.
-  - Chi tiết Apps Script và cách chia nhỏ file lớn sẽ nghiên cứu khi triển khai.
-  - Không dùng vai trò Người đóng góp (Contributor) trên Shared drive, vì vai trò này vẫn sửa đè được file.
+- Hằng ngày lúc 3h (giờ VN) sao lưu toàn bộ DB, nén. Owner bấm "Sao lưu ngay" được.
+- **Bản trên Drive mã hóa bằng khóa công khai** (khóa giải mã chỉ Owner giữ, cất ở ít nhất 2 nơi). **Bản trên máy chủ không mã hóa** (chốt 2026-12-15): máy chủ bị chiếm thì DB đang chạy cũng lộ, còn dev cần khôi phục nhanh khi sửa lỗi. Chi tiết: `trien-khai/2026-12-15-sao-luu-hang-ngay.md`.
+- **Máy chủ giữ nguyên** các bản trong thư mục sao lưu. Mỗi bản được mã hóa rồi đẩy lên Google Drive bằng **rclone** (dự định, thay cho Apps Script): chỉ `copy`, không `sync` hay xóa, không ghi đè. Drive giữ tất cả.
+  - Token rclone trên máy chủ xóa được file nó đã tạo. Giảm rủi ro: tài khoản Google riêng, `scope = drive.file`, Thùng rác 30 ngày. Chi tiết: `trien-khai/2026-12-15-sao-luu-hang-ngay.md` mục 4.3.
 - Kiểm tra dung lượng và checksum sau khi tải lên. Lỗi thì thử lại 3 lần cách 15 phút rồi cảnh báo. Quá 2 ngày không có bản thành công thì cảnh báo đỏ. Drive > 80% thì cảnh báo.
 - Không có nút khôi phục trên web. Khôi phục theo hướng dẫn kỹ thuật, xong thì đối chiếu lại với ChatGPT (khách thêm sau thời điểm sao lưu chưa có) rồi mới bật lại dọn tự động.
 - Owner giữ tài khoản gốc của máy chủ và DB. **Thu hồi quyền dev** phải đổi toàn bộ khóa bí mật dev đã biết (mật khẩu DB, khóa quản trị Supabase, khóa mã hóa token) rồi nhập lại token Team.

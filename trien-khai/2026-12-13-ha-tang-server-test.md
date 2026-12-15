@@ -28,6 +28,8 @@
 | 13/12 | Site nginx mới + chứng chỉ Let's Encrypt | Hết hạn 13/03/2027, `certbot.timer` tự gia hạn. HTTP tự chuyển sang HTTPS. Site `old.` không đổi |
 | 13/12 | Dữ liệu ban đầu | 5 tài khoản test (`account.md`), 2 Team giả (`FAKE Team 01`, `FAKE Team 02`), không có khách, lượt bán hay log |
 | 13/12 | Kiểm tra bằng Playwright trên tên miền thật | owner, admin, fakeseller03 đăng nhập được, `/teams` hiện 2 Team (0/25, 0/17), không có lỗi trang |
+| 15/12 | Deploy bản nhật ký dạng cây (migration 0023), xóa sạch DB | Sao lưu DB cũ vào `backups/before-wipe-2026-12-15.dump`, xóa volume `gpt-shop-test_pgdata`, chạy lại từ migration 0001, nạp lại 5 tài khoản test và 2 Team giả (`backups/keep-users-teams.sql`). Không còn khách, lượt bán, log cũ. Playwright: owner đăng nhập được, `/teams` có 2 Team, `/logs` không lỗi |
+| 15/12 | Thêm dịch vụ `backup` (image `gpt-shop-test-backup`) | Sao lưu mỗi ngày lúc 03:00 giờ Việt Nam vào `/opt/backup/gpt-shop-web/<DD-MM-YYYY>/` (bản DB, log từ 00:00 tới lúc lấy bản DB, log cả ngày hôm trước; `BACKUP_DIR` trong `.env` của server). Không mã hóa trên server (chốt 15/12), chỉ bản đẩy lên Drive mới mã hóa. Đã thử khôi phục vào DB `restore_check` rồi xóa: số dòng khớp DB gốc. Xem `2026-12-15-sao-luu-hang-ngay.md` |
 
 ## 4. Bản đang chạy trên server
 
@@ -53,10 +55,10 @@
 ```bash
 # 1. Build image prod (tên project riêng, không đè image dev)
 docker compose -p gpt-shop-test -f docker/compose.yml -f docker/compose.fake.yml -f docker/compose.prod.yml \
-    --env-file .env --env-file docker/.env build migrate backend chatgpt-fake frontend
+    --env-file .env --env-file docker/.env build migrate backend chatgpt-fake frontend backup
 
 # 2. Chuyển image lên server (~1-2 phút)
-docker save gpt-shop-test-frontend gpt-shop-test-backend gpt-shop-test-migrate gpt-shop-test-chatgpt-fake \
+docker save gpt-shop-test-frontend gpt-shop-test-backend gpt-shop-test-migrate gpt-shop-test-chatgpt-fake gpt-shop-test-backup \
     | gzip -1 | ssh -i <SSH_KEY> root@45.124.95.122 'gunzip | docker load'
 
 # 3. Nếu file compose đổi: scp docker/compose*.yml lên /opt/gpt-shop-test/docker/
@@ -67,6 +69,14 @@ ssh -i <SSH_KEY> root@45.124.95.122 'cd /opt/gpt-shop-test && docker compose up 
 
 `<SSH_KEY>`: xem `claude-docs/12-ha-tang-va-deploy.md` mục 2.
 
+Khôi phục bản sao lưu vào DB mới trên server (server không có `stack.sh`):
+
+```bash
+cd /opt/gpt-shop-test
+PW=$(grep "^POSTGRES_ADMIN_PASSWORD=" docker/.env | cut -d= -f2-)
+docker compose run --rm -e PGUSER=postgres -e PGPASSWORD="$PW" backup restore.sh <tên DB mới> [/backups/<DD-MM-YYYY>/db-<giờ>.dump.xz]
+```
+
 Lệnh hay dùng trên server (trong `/opt/gpt-shop-test`):
 
 | Lệnh | Việc |
@@ -76,6 +86,17 @@ Lệnh hay dùng trên server (trong `/opt/gpt-shop-test`):
 | `docker compose exec database psql -U gptshop -d gpt_shop` | Mở psql |
 | `docker compose exec backend node_modules/.bin/tsx scripts/fake-scenario.ts /fake-seed/default.json --replace` rồi `docker compose restart chatgpt-fake` | Nạp lại kịch bản giả đầy đủ (40 khách) |
 | `docker compose down` | Tắt cụm. Dữ liệu vẫn còn trong volume `gpt-shop-test_pgdata` |
+
+Xóa sạch DB nhưng giữ tài khoản test và Team giả (đã làm 15/12):
+
+```bash
+mkdir -p -m 700 backups
+docker compose exec -T database pg_dump -U gptshop -d gpt_shop -Fc > backups/before-wipe-<ngày>.dump
+docker compose exec -T database pg_dump -U gptshop -d gpt_shop --data-only -t users -t teams > backups/keep-users-teams.sql
+docker compose down && docker volume rm gpt-shop-test_pgdata && docker compose up -d --no-build
+# đợi migrate xong, backend healthy
+docker compose exec -T database psql -U gptshop -d gpt_shop -v ON_ERROR_STOP=1 -q < backups/keep-users-teams.sql
+```
 
 ## 6. Còn phải làm
 

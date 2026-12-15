@@ -439,7 +439,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 
 ### 4.11 Sao lưu và máy chủ (xlsx 9.1, 9.2, sheet 12)
 
-- Sao lưu toàn bộ DB lúc 3h sáng, nén, mã hóa bằng khóa công khai (Owner giữ khóa giải mã), đẩy lên Google Drive qua Apps Script của Owner (chỉ thêm, không xóa được). Owner bấm "Sao lưu ngay". Kiểm tra dung lượng và mã kiểm tra sau khi tải lên. Quá 2 ngày không có bản thành công thì cảnh báo đỏ.
+- Sao lưu toàn bộ DB lúc 3h sáng, nén (bản trên máy chủ không mã hóa, chốt 2026-12-15), mã hóa bằng khóa công khai khi đẩy lên Google Drive (Owner giữ khóa giải mã). Đẩy bằng rclone (dự định; chỉ copy, không xóa, không ghi đè). Owner bấm "Sao lưu ngay". Kiểm tra dung lượng và mã kiểm tra sau khi tải lên. Quá 2 ngày không có bản thành công thì cảnh báo đỏ. **Trạng thái (2026-12-15):** sao lưu hằng ngày lúc 3h và khôi phục đã chạy (dịch vụ `backup`, `trien-khai/2026-12-15-sao-luu-hang-ngay.md`). Chưa: khóa của Owner, đẩy lên Drive, nút và cảnh báo trên web.
 - Không có nút khôi phục trên web. Khôi phục xong phải đối chiếu với ChatGPT rồi mới bật dọn tự động.
 - Hạ tầng còn thiếu: Caddy (HTTPS), ufw, 2 tên miền admin/seller, tài khoản dev riêng trên server. Xem `.standards/server.md` và `claude-docs/12-ha-tang-va-deploy.md` §6–8.
 - Chặn gọi API từ ngoài (chỉ nhận đúng tên miền, backend không public, cookie HttpOnly, route mặc định cần đăng nhập, kiểm tra Origin, giới hạn tốc độ): bắt buộc khi deploy web mới. Xem `.standards/server.md` §8 "Chặn gọi API từ ngoài" (ghi 2026-12-08).
