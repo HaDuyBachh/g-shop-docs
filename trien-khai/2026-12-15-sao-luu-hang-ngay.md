@@ -93,7 +93,7 @@ Sau khi khôi phục:
 
 ### Khóa phải cất riêng: `TOKEN_ENCRYPTION_KEY`
 
-Bản sao lưu chứa dữ liệu nhạy cảm **ở dạng đã mã hóa bằng `TOKEN_ENCRYPTION_KEY`**: `teams.token_enc`, `chatgpt_proxy.proxy_url_enc`, `email_settings.oauth_refresh_token_enc`, `users.totp_secret_enc`.
+Bản sao lưu chứa dữ liệu nhạy cảm **ở dạng đã mã hóa bằng `TOKEN_ENCRYPTION_KEY`**: `teams.token_enc`, `chatgpt_proxy.proxy_url_enc`, `email_settings.gmail_app_password_enc`, `users.totp_secret_enc`.
 
 - Khóa này chỉ nằm trong `docker/.env` của server, không nằm trong bản sao lưu.
 - Mật khẩu, mã dự phòng, vé đăng nhập chỉ có hash.

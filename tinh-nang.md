@@ -23,7 +23,7 @@ Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 | 3.3 Proxy | Xong | Cụm 4: `/settings/proxy` trạng thái Hoạt động / Lỗi / Bị chặn, Owner đổi proxy bằng mã Google Authenticator (thử trước, không được thì giữ cũ), cảnh báo khi proxy lỗi | — |
 | 4 Seller, chuyển quyền | Xong | Chuyển quyền, yêu cầu duyệt, thông báo (4.2, cụm 2). Quản lý tài khoản `/sellers` (4.1, cụm 4): tạo, sửa, khóa, đặt lại mật khẩu, tắt 2 bước, phiên đang mở. Không đổi vai trò (Owner chốt) | — |
 | 5 Kết toán | Xong (trừ 5.5) | Cụm 3: bảng theo người bán, đóng / mở lại kỳ, thanh toán, dòng điều chỉnh, xuất Excel, thống kê tháng, Admin xin xem 24 giờ (5.1 #16 #17, 5.2–5.4). 5.5 thuộc cụm 6 | — |
-| 6 Email nhắc hạn | Một phần | Cụm 5 đợt 1, 2 xong: cài đặt, mẫu, quét 00:00, vòng gửi, hàng chờ `/email-reminders/queue`. Gửi bằng hộp thư giả (`MAIL_MODE=fake`) | Kết nối Gmail |
+| 6 Email nhắc hạn | Xong | Cụm 5 đợt 1, 2: cài đặt, mẫu, quét 00:00, vòng gửi, hàng chờ `/email-reminders/queue`. 2026-12-16: gửi thật qua Gmail của shop (SMTP, mật khẩu ứng dụng, `MAIL_MODE=gmail`), kết nối và ngắt trên web, cảnh báo `gmail_lost`, email HTML đơn giản. Chi tiết `pages/email-reminders.md` | — |
 | 7 Dọn tự động | Xong | Cụm 1: xoay vòng từng Team, gỡ thật, "Dọn ngay", chế độ chỉ báo; công tắc ở trang Cài đặt (mặc định tắt) | — |
 | 8 Nhật ký | Một phần | 8.3 người lạ xong (cụm 1). 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. 8.4 #5 Lịch sử bán hàng `/history` xong (cụm 2 đợt 8). 8.2 xong ở cụm 4 (trừ email báo Owner, chờ Gmail). Cụm 5: `/logs` xem, lọc, truy vết, xuất Excel (8.1 phần xem, 8.4); mã kiểm tra hằng ngày, kiểm tra chuỗi, "Kiểm tra ngay", băng đỏ và cảnh báo `audit_tampered`, chi tiết job ChatGPT giữ 90 ngày, cảnh báo ổ đĩa (8.5). Chưa: gửi mã kiểm tra ra ngoài và email báo Owner (chờ sao lưu, Gmail) | — |
 | 9 Sao lưu | Chưa | — | Server mới |
@@ -411,7 +411,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 
 ### 4.8 Email nhắc hạn (xlsx 6.1) — trang `/email-reminders`
 
-- Gmail OAuth2 của shop (Owner kết nối một lần). Mốc mặc định 7 và 2 ngày, tối đa 4 mốc; quét 0h, gửi từ 8h (giờ Việt Nam); tối đa 500 email/ngày, gửi giãn cách.
+- Gmail của shop qua SMTP với mật khẩu ứng dụng (chốt 2026-12-16, thay cho OAuth2), Owner hoặc Admin kết nối trên web. Mốc mặc định 7 và 2 ngày, tối đa 4 mốc; quét 0h, gửi từ 8h (giờ Việt Nam); tối đa 500 email/ngày, gửi giãn cách.
 - Mỗi member × mỗi mốc × mỗi hạn chỉ 1 email (`email_queue.dedupe_key`). Gia hạn, gỡ, đổi email thì bỏ email đang chờ. Không gửi cho khách đã quá hạn.
 - Lỗi thì thử lại sau 15 phút, tối đa 3 lần. Chỉ Owner soạn mẫu. Có gửi thử, quét thủ công, hàng chờ, thống kê.
 
