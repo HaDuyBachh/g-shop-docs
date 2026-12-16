@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 # File tạm của Office khi đang mở xlsx
 ~$*
+# Kết quả kiểm thử (ảnh, xlsx): chỉ giữ ở máy, không commit
+kiem-thu/

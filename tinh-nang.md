@@ -39,9 +39,9 @@ Mỗi bước dựa vào bước trước. Không nhảy sang bước có gọi 
 4. **Cụm 2: Quản lý khách** (1.1–1.3, 2.1–2.5). Xem mục 2.1. **Xong** 2026-12-10, cả 8 đợt (nền, Mời, Danh sách khách, Gỡ và Mời lại, Gia hạn và Mua lại, Yêu cầu chuyển quyền và thông báo, Đổi email, Lịch sử bán hàng), xem mục 3. Còn treo: 2.2 #5, các quyết định tự chốt chờ Owner xem lại (`trien-khai/2026-12-09-cum-2.md` mục 4).
 5. *(gộp vào cụm 2)*
 6. *(gộp vào cụm 1)*
-7. **Cụm 3: Kết toán** (5.1 #16 #17, 5.2–5.4). **Xong** 2026-12-10, chưa commit; quyết định tự chốt ở `trien-khai/2026-12-10-cum-3.md` mục 3.
-8. **Cụm 4: Tài khoản, Seller, Proxy** (4.1, 2.2 #5, 8.2, 3.3). **Xong** 2026-12-11, chưa commit; quyết định ở `trien-khai/2026-12-11-cum-4.md` mục 5, 6.
-9. **Cụm 5: Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký** (6.1, 8.1 phần xem, 8.4, 8.5). **Xong** 2026-12-12 cả 4 đợt, chưa commit, đã `/code-review` và sửa 5 lỗi; quyết định ở `trien-khai/2026-12-11-cum-5.md` mục 5. Chưa dùng Gmail: nhắc hạn làm đủ nhưng chưa gửi thật. Kết nối Gmail và các email báo Owner (3.1 #10, 8.2 #2, 8.5 #1) để một đợt riêng, làm khi Owner muốn.
+7. **Cụm 3: Kết toán** (5.1 #16 #17, 5.2–5.4). **Xong** 2026-12-10, đã commit (backend `c1749e3`, frontend `9d3832f`, database `dfb5b9f`); rà lại 2026-12-16 (`pages/settlements.md`); quyết định tự chốt ở `trien-khai/2026-12-10-cum-3.md` mục 3.
+8. **Cụm 4: Tài khoản, Seller, Proxy** (4.1, 2.2 #5, 8.2, 3.3). **Xong** 2026-12-11, đã commit (backend `0f4648c`, frontend `140b372`, database `927463b`); quyết định ở `trien-khai/2026-12-11-cum-4.md` mục 5, 6.
+9. **Cụm 5: Nhắc hạn, hàng chờ, Lịch sử hệ thống, bảo vệ nhật ký** (6.1, 8.1 phần xem, 8.4, 8.5). **Xong** 2026-12-12 cả 4 đợt, đã commit (backend `7d5d35b`, frontend `cdd6d3f`, database `8060d39`), đã `/code-review` và sửa 5 lỗi; quyết định ở `trien-khai/2026-12-11-cum-5.md` mục 5. Chưa dùng Gmail: nhắc hạn làm đủ nhưng chưa gửi thật. Kết nối Gmail và các email báo Owner (3.1 #10, 8.2 #2, 8.5 #1) để một đợt riêng, làm khi Owner muốn.
 10. **Cụm 6: Sao lưu, chuyển dữ liệu, chạy thật** (9.1, 9.2, 5.5, sheet 12, nghiệm thu sheet 11).
 
 Cụm 3–6 thiết kế 2026-12-10, chia đợt ở `trien-khai/2026-12-10-cac-cum-con-lai.md`. Chỉ làm những gì có trong xlsx; Tổng quan không thêm số khách sắp hết hạn hay lượt chưa kết toán (sheet không có).
@@ -119,7 +119,7 @@ Việc cụm 1 để lại cho cụm 2:
 | 1.3 #4, 2.3 #5, 2.5 #8 | ChatGPT xác nhận thành công (trả lời rõ, hoặc đọc lại thấy email) mới ghi member và lượt. **Không ghi bừa vào DB.** Áp dụng cả cho lệnh Mời. ChatGPT báo "đã là thành viên" mà hệ thống không có khách này ở Team đó, và nhật ký không có lần mời chưa rõ kết quả do hệ thống gửi = **người lạ** (không ghi khách, không tính lượt, báo Owner; để tự chọn thì thử Team kế tiếp) (chủ dự án chốt 2026-12-09) | — |
 | 2.1 #4 | `removed_reason` lấy từ bảng mã có sẵn trong DB (người bán gỡ, hết hạn, đổi email…); trường hợp đặc biệt thì mã "khác" kèm ghi chú | — |
 | 2.2 #5 | Email quản lý của Seller do Owner nhập ở `/sellers` (cụm 4); trang danh sách báo Seller nào chưa có | — |
-| 1.1 chung, 1.3 chung, 2.3 #11, 2.5 | Owner gia hạn, mua lại, **mời lại** khách của Seller: không cần duyệt, khách chuyển sang Owner, **không báo** Seller cũ. Giữa các Seller thì phải gửi yêu cầu, Owner duyệt, có thông báo | xlsx: báo Seller cũ |
+| 1.1 chung, 1.3 chung, 2.3 #11, 2.5 | Owner gia hạn, mua lại, **mời lại** khách của Seller: không cần duyệt, khách chuyển sang Owner, **có báo** Seller cũ (chỉ thông báo, không cần Seller đồng ý; chốt 2026-12-16). Giữa các Seller thì phải gửi yêu cầu, Owner duyệt, có thông báo | — |
 | 2.4 #13 | Ngưỡng Owner chốt 2026-12-09: một khách đổi email quá 3 lần thì cảnh báo Owner. Đếm cả chuỗi, không reset khi gia hạn, mỗi chuỗi một cảnh báo đang mở (tự chốt khi làm đợt 7, cần Owner xem lại; trước nằm ở `van-de.md` §1) | — |
 | 2.4, mất kết nối | Chưa rõ email mới đã được mời chưa thì dừng, **không gỡ email cũ**, báo "chưa rõ kết quả, thử lại" | — |
 | 2.5 #11, 8.4 #5 | Làm luôn trang Lịch sử bán hàng (`/history`) trong cụm 2 | Trước để bước 10 |
@@ -403,10 +403,10 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 
 - Tính theo **tổng số ngày đã bán**, kèm số lượt. Chỉ đọc `sales` và `sale_adjustments`, không bao giờ đếm từ `members`.
 - Số ngày cố định lúc bán; sai thì Owner tạo dòng điều chỉnh (bắt buộc lý do). Lượt gốc đã chốt kỳ thì điều chỉnh vào kỳ đóng kế tiếp.
-- Đóng kỳ theo từng Seller, chỉ Owner; chốt đúng danh sách đã hiện trên màn hình xác nhận, làm trong một transaction. Mã kỳ `KY0001`… Bấm 2 lần chỉ lần đầu thành công.
+- Đóng kỳ theo từng Seller, chỉ Owner; chốt đúng danh sách đã hiện trên màn hình xác nhận, làm trong một transaction. Mã kỳ `<tên đăng nhập>_KetToan_KY0001`, mỗi người bán đếm riêng từ KY0001 (chốt 2026-12-16, migration 0024). Bấm 2 lần chỉ lần đầu thành công.
 - Mở lại chỉ kỳ gần nhất, chưa thanh toán, bắt buộc lý do; kỳ chuyển "Đã hủy do mở lại" và không còn lượt. Đánh dấu / bỏ đánh dấu "Đã thanh toán".
 - Thống kê theo tháng (giờ Việt Nam, cả số ngày của lượt tính vào tháng bán). Owner có dòng riêng như một Seller.
-- Xuất Excel kỳ (tên `Seller1_KetToan_KY0001.xlsx`), kỳ đang mở ghi "TẠM TÍNH". Seller xuất khi Owner bật. Admin xem 24 giờ khi Owner duyệt, chỉ xem.
+- Xuất Excel kỳ (tên file = mã kỳ, ví dụ `fakeseller01_KetToan_KY0001.xlsx`), kỳ đang mở ghi "TẠM TÍNH". Seller xuất khi Owner bật. Admin xem 24 giờ khi Owner duyệt, chỉ xem.
 - Dữ liệu cũ: chỉ khôi phục lượt có lịch sử rõ ràng (5.5).
 
 ### 4.8 Email nhắc hạn (xlsx 6.1) — trang `/email-reminders`

@@ -1,0 +1,20 @@
+{
+  "title": "Testcase kết toán, thêm người, đổi email và sự cố",
+  "groups": [
+    "MK",
+    "GH",
+    "DE",
+    "KT"
+  ],
+  "notes": [
+    "Cách giả lập sự cố",
+    "• Lỗi ChatGPT: hẹn lỗi qua API điều khiển của ChatGPT giả (/__fake/faults). Các phản hồi lỗi chép từ log hệ thống cũ: chậm quá 15 giây, lỗi 500, rớt kết nối, AccessDeny. \"Vẫn tạo lời mời\" nghĩa là ChatGPT đã làm nhưng trả lời lỗi.",
+    "• Lỗi DB: gắn tạm một trigger BEFORE INSERT làm đúng lệnh ghi đó báo lỗi (lượt bán, khách mới, dòng của kỳ), chạy thao tác rồi gỡ trigger ngay. Giống DB hỏng đúng lúc ghi; giao dịch rollback như thật.",
+    "• Thời gian trôi: lùi hạn của khách trong DB (GH02). Quá 5000 lượt: thêm 5003 khách đã gỡ và 5003 lượt cũ cho Seller 03 bằng SQL (KT17).",
+    "• Thay đổi trong lúc đóng kỳ: chạy thật bằng 2 trình duyệt (Owner và Seller) hoặc 2 tab cùng lúc.",
+    "Môi trường",
+    "• Docker dev: frontend localhost:3000, backend và ChatGPT giả (ghi chậm 3–8 giây như thật). Tài khoản: owner, fakeseller02 (người bán chính), fakeseller03 (case 5000 lượt).",
+    "• Email test: nhóm Mời khách và Gia hạn đuôi \"-r4@example.test\", nhóm Đổi email và Kết toán đuôi \"-r2@example.test\" (các đuôi khác là lần chạy dò lỗi script). Dev được nới chỗ: Team 01 100 chỗ, Team 02 30 chỗ. Dữ liệu sinh ra vẫn còn trong DB dev (lượt bán không xóa được).",
+    "Cột \"Kết quả thực tế\" ghi những gì test đọc được từ màn hình và DB. Mỗi case có sheet riêng (tên sheet = ID) gồm thông tin case và ảnh chụp; bấm cột \"Ảnh\" để mở."
+  ]
+}

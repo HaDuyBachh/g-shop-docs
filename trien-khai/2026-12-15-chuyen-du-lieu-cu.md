@@ -88,9 +88,16 @@ Giờ cũ lưu dạng UTC không múi giờ: chuyển bằng `AT TIME ZONE 'UTC'
 
 Lượt bán thuộc Owner, nên không có ai cần trả tiền. Nhưng lượt nào không nằm trong kỳ nào sẽ hiện là "chưa kết toán". Vì vậy:
 
-- 3 kỳ cũ đã đóng → 3 kỳ của Owner, trạng thái **Đã thanh toán**, đủ lượt như cũ (601, 522, 2.362 dòng cũ). Ghi chú "Chuyển từ hệ thống cũ, kỳ <id cũ>".
-- Lượt từ 20/09 tới ngày chuyển (kỳ cũ đang mở) → 1 kỳ "Trước khi chuyển hệ thống", Đã thanh toán.
+- **Trước ngày chuyển, Owner đóng kỳ đang mở trên hệ thống cũ** (chủ dự án chốt 2026-12-16), để mọi lượt cũ đều thuộc một kỳ đã đóng.
+- 3 kỳ cũ đã đóng (cùng kỳ Owner vừa đóng) → kỳ của Owner, trạng thái **Đã thanh toán**, đủ lượt như cũ (601, 522, 2.362 dòng cũ). Ghi chú "Chuyển từ hệ thống cũ, kỳ <id cũ>".
+- Lượt còn sót sau lần đóng cuối tới lúc dừng app cũ (nếu có) → 1 kỳ "Trước khi chuyển hệ thống", Đã thanh toán.
 - Lượt bán trên hệ thống mới bắt đầu từ trang trắng.
+- Công cụ nhập ghi thẳng kỳ và dòng của kỳ trong transaction nhập, không đi qua nút Đóng kỳ, nên không bị giới hạn 5000 dòng một lần đóng.
+
+**Bảng `settlement_periods` là bảng của hệ thống mới** (migration 0004 và 0018), không phải bảng cũ. Bảng cũ cùng tên có cấu trúc khác (tính theo `settled_days`), chỉ đọc để lấy danh sách kỳ. Bảng mới chưa có chỗ ghi chú, nên khi viết công cụ nhập thì thêm một migration (chủ dự án chốt 2026-12-16):
+
+- Thêm cột ghi rõ kỳ nhập từ hệ thống cũ, kèm id kỳ cũ và ghi chú, công cụ nhập tự điền lúc chuyển.
+- **Kỳ nhập từ hệ thống cũ không mở lại được** (chặn ở backend và DB). Owner cần sửa thì tạo dòng điều chỉnh, dòng đó vào kỳ đóng kế tiếp như bình thường (5.1 #16). Lý do: mở lại một kỳ cũ sẽ trả hàng nghìn lượt về "chưa kết toán".
 
 Kỳ cũ tính theo "slot-ngày" (`settled_days`), kỳ mới tính theo lượt và số ngày. Không chuyển `settled_days`; số liệu kỳ mới tính lại từ lượt bán.
 

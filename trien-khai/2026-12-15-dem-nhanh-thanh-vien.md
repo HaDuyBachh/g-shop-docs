@@ -1,69 +1,81 @@
-# Ý tưởng: đếm nhanh thành viên Team (ghi 2026-12-15)
+# Quét nhẹ Team: bắt người lạ, lời mời lạ và người tự lên quyền (ghi 2026-12-15, cập nhật 2026-12-16)
 
-> **Chưa làm.** Owner sẽ triển khai khi hệ thống chạy thật.
-> Mục đích: biết sớm khi có người lạ vào Team, không phải chờ lượt dọn quét hết danh sách.
+> **Chưa làm.** Sẽ triển khai sau, khi hệ thống chạy thật.
+> Mục đích: biết sớm khi có người lạ vào Team hoặc có người leo lên quyền owner, admin, rồi gỡ đi. Không phải chờ lượt dọn xoay vòng (9 Team, mỗi lượt cách nhau ít nhất 10 phút, nên mỗi Team khoảng 1,5 giờ mới được quét lại).
+> Lỗ hổng hiện tại của phần canh quyền: `van-de.md` §1.
 
-## 1. Ý tưởng
+## 1. Cách làm đã chốt (16/12)
 
-Cứ **1 phút rưỡi** gọi một lần cho mỗi Team, chỉ đọc 1 dòng để lấy tổng số:
+| Việc | Chu kỳ | Request mỗi Team |
+|---|---|---|
+| **Đếm** `GET /users?offset=0&limit=1&query=`, lấy `total` | 60–90 giây (để trong Cài đặt) | 1 |
+| **Quét đầy đủ** khi số đếm lệch: đọc hết người dùng và lời mời | Khi lệch | 2–4 trang người dùng + 1 trang lời mời |
+| **Quét định kỳ** như trên | 15–30 phút, **chạy cả khi dọn tự động tắt** | như trên |
 
-| Gọi | Lấy |
-|---|---|
-| `GET /users?offset=0&limit=1&query=` | `total` = số người đang trong Team |
-| `GET /invites?offset=0&limit=1` | `total` = số lời mời đang chờ |
+- **Không đếm `/invites`** ở lượt đếm. Lời mời đang chờ, kể cả mang quyền admin, chưa làm được gì trong Team. Khi người đó nhận lời mời thì `/users` tăng 1, và lần đếm kế tiếp sẽ thấy.
+- **Số lệch so với số hệ thống đang biết** (tăng hoặc giảm) thì quét đầy đủ.
+  - Số đang biết = `total` của lần quét đầy đủ gần nhất, cộng trừ các lần mời và gỡ của chính hệ thống.
+  - Khách nhận lời mời cũng làm số tăng. **Cứ tăng là quét**, không trừ bớt theo số lời mời đang chờ của mình. Nếu trừ bớt, kẻ trộm có thể lọt vào đúng lúc khách còn lời mời chưa nhận. Mỗi Team chỉ vài lần mỗi ngày.
+- **Quét định kỳ** bắt những gì số đếm không thấy:
+  - người đang trong Team được nâng lên admin (tổng số không đổi);
+  - một người vào và một người ra trong cùng khoảng.
 
-Tổng số tăng mà hệ thống không mời ai thì chạy lượt quét đầy đủ (lượt dọn) cho Team đó.
 Số đếm chỉ dùng để **quyết định có quét hay không**, không bao giờ dùng để gỡ ai.
 
-### 1.1 Lệch thì chỉ đọc đúng phần lệch
+### 1.1 Lượt quét đầy đủ làm gì
 
-Quét nhẹ thấy `/users` **nhiều hơn** số hệ thống đang biết k người thì không quét hết danh sách,
-chỉ đọc `limit = k + dư` (dư 2–3 người, phòng lúc đọc đang có người nhận lời mời).
-Ví dụ lệch 2 người thì đọc khoảng 4–5 dòng: 1 request thay cho cả chục trang.
+Theo đúng thứ tự (code hiện có đã làm phần lớn, `backend/src/modules/seats/`):
 
-- **Số hệ thống đang biết** = `total` của lần quét đầy đủ gần nhất, cộng hoặc trừ các lần mời / gỡ của chính hệ thống sau đó.
-  Không so với số khách trong DB, vì `total` còn có owner, admin, email được miễn.
-- Đọc xong, mỗi email lạ trong k + dư dòng đó đi theo đúng luật của lượt dọn: người lạ, người tự nâng quyền admin…
-- **Rơi về quét đầy đủ** khi:
-  - `/users` **ít hơn** số đang biết (có người ra): đọc vài dòng đầu không biết được ai ra.
-  - Trong k + dư dòng không thấy đủ k email mới (thứ tự danh sách không như mong đợi, hoặc vừa có người vào vừa có người ra).
-  - Lệch lớn hơn một ngưỡng (vd 10 người): quét đầy đủ cho chắc.
+1. Gmail owner phải có quyền owner. Không có thì cảnh báo khẩn và tạm dừng Team.
+2. **Người có quyền quản trị** (trừ Gmail owner và email miễn trừ), kể cả lời mời mang quyền admin: gỡ trước tiên, cảnh báo khẩn.
+3. **Lời mời lạ** (email không phải khách của mình): gỡ. Gỡ lời mời không đụng tới người đã vào Team.
+4. **Người lạ** đã vào Team: gỡ theo luật dọn tự động.
+5. **Nhiều người lạ cùng lúc** (từ 3–5 người trở lên, con số để trong Cài đặt): thêm cảnh báo khẩn "Team có thể đã bị chiếm quyền", kèm hướng dẫn đổi mật khẩu Gmail owner và xem lại danh sách admin bên ChatGPT. Người lạ vẫn quay lại liên tục sau khi gỡ thì tạm dừng Team, để Owner xử lý tay.
 
-**Phải kiểm tra trước khi làm:** cách này chỉ đúng nếu `/users` trả **người mới vào ở đầu danh sách**
-(theo `created_time` mới nhất trước). Chưa thử. Lần thử trên 1 Team nhỏ (mục 4 bước 3) phải xem thứ tự này:
-đọc vài dòng đầu, so `created_time`, và xem một người vừa được mời rồi nhận lời có hiện ở đầu không.
-Nếu thứ tự không theo thời gian thì bỏ mục 1.1, chỉ giữ "lệch thì quét đầy đủ".
+Gỡ không có lệnh theo danh sách: **mỗi người một lệnh** (`DELETE /invites` với một email, `DELETE /users/<id>`). Giữa hai lệnh nghỉ 8–15 giây. 20 người lạ mất khoảng 3–5 phút.
 
-## 2. Đã thử thật (2026-12-15, hệ thống cũ, chỉ GET, qua proxy)
+## 2. Đã thử thật
 
-- Mỗi trang của `/users` và `/invites` đều có `total`, kể cả khi `limit=1`:
-  `{ "items": [1 dòng], "total": N, "limit": 1, "offset": 0 }`.
+Trên hệ thống cũ, chỉ GET, qua proxy.
+
+### 2.1 Ngày 15/12: `total`
+
+- Mỗi trang của `/users` và `/invites` đều có `total`, kể cả khi `limit=1`: `{ "items": [1 dòng], "total": N, "limit": 1, "offset": 0 }`.
 - `total` **đúng**: đọc ở `offset = total − 1` ra 1 dòng, ở `offset = total` ra 0 dòng (cả hai danh sách).
 - **Điểm lạ:** `/invites` đọc ở vị trí đã quá cuối thì trả `total: 0`. Vì vậy **chỉ tin `total` ở `offset=0`**.
 - Code hiện có đã đọc `total` (`backend/src/shared/chatgpt/parse.ts`, `extractTotal`), chưa có hàm đếm riêng.
 
+### 2.2 Ngày 16/12: lời mời của 3 Team chọn ngẫu nhiên (8 GET)
+
+| | Team A | Team B | Team C |
+|---|---|---|---|
+| Người trong Team (ChatGPT / DB cũ) | 196 / 196 | 194 / 193 | 175 / 175 |
+| Lời mời đang chờ | 5 | 9 | 3 |
+| Quyền của lời mời | đều `standard-user` | đều `standard-user` | đều `standard-user` |
+| Lời mời có email không có trong DB cũ | 2 | 8 (7 tạo trong ngày) | 2 |
+
+- **Team lớn: 175–196 người**, không phải vài chục. Quét đầy đủ tốn 2–4 trang, nên đếm bằng `limit=1` đáng giá.
+- **Lời mời ít** (3–9 mỗi Team): đọc hết lời mời chỉ 1 request.
+- Số người trên ChatGPT gần như khớp DB (lệch 0–1), nên so tổng số là dùng được.
+- Có lời mời của khách đã gỡ và lời mời quá 30 ngày chưa nhận: lời mời cũ chưa được dọn.
+- Lời mời không có trong DB cũ nhiều khả năng được thêm tay ngoài hệ thống (hệ thống cũ ghi khách vào DB khi mời).
+- 1 trong 9 Team có token đã hết hạn 31 ngày (trả 401). Chỉ gọi Team còn token.
+- Mỗi lời mời có trường `creation_source` (và `account_user_created_time`, `status`…). **Chưa xem giá trị.** Nếu `creation_source` phân biệt được mời qua API hay trên giao diện thì dùng để phát hiện thêm tay.
+
 ## 3. Giới hạn gọi API
 
 - `backend-api` là API nội bộ, OpenAI **không công bố** giới hạn. Cộng đồng chỉ có báo cáo 429 ở endpoint khác.
-- Hệ thống cũ từng bị 429 liên tục ở Team lớn khi quét đầy đủ khoảng 2 phút một lượt (nhiều trang 50–100 dòng mỗi lượt).
-  Giãn lượt dọn ra khoảng 15 phút thì 429 gần như hết. Team nhỏ gần như không bị.
-- Đếm nhanh nhẹ hơn nhiều: 1–2 request mỗi lần, mỗi request 1 dòng, luôn ở vị trí 0.
-  Nhưng chưa biết giới hạn tính theo **số request** hay theo **lượng dữ liệu**, nên phải thử trước.
+- Hệ thống cũ từng bị 429 liên tục ở Team lớn khi quét đầy đủ khoảng 2 phút một lượt (nhiều trang 50–100 dòng mỗi lượt). Giãn lượt dọn ra khoảng 15 phút thì 429 gần như hết.
+- Đếm nhẹ hơn nhiều: 1 request mỗi Team, 1 dòng, luôn ở vị trí 0. 9 Team, 90 giây một lần là khoảng 8.600 request mỗi ngày.
+- Chưa biết giới hạn tính theo **số request** hay theo **lượng dữ liệu**, nên phải thử trước.
 
 ## 4. Khi triển khai
 
-1. Thêm hàm đếm vào `shared/chatgpt/operations.ts`: trả `{ users, invites }`, thiếu `total` thì trả "không rõ".
-   Đi qua hàng chờ theo Team như mọi request khác.
-   Thêm hàm đọc k dòng đầu của `/users` cho mục 1.1. Mỗi Team lưu `total` đã biết để so lần sau.
-2. Chu kỳ đếm để trong **Cài đặt** (mặc định 90 giây), không ghi cứng.
-3. Thử trước trên **1 Team nhỏ** vài giờ, theo dõi 429 và Cloudflare. Ổn thì mới bật cho các Team khác.
-4. Các Team đếm **so le nhau**, không gọi cùng một lúc qua một proxy.
-5. Gặp 429 hoặc Cloudflare: **dừng đếm Team đó** một thời gian, không thử lại ngay. Việc đếm là phụ, không được lấy phần request của mời, gỡ, dọn.
-6. Bỏ qua Team đang có job chạy (đằng nào cũng đang quét) và Team đang tạm dừng.
-7. Không ghi `audit_log` cho mỗi lần đếm (90 giây × 20 Team là rất nhiều dòng). Chỉ ghi khi số đếm làm chạy một lượt quét.
-
-## 5. Cần lưu ý
-
-- `total` của `/users` có cả owner, admin, email được miễn. Một email vừa có lời mời vừa đã vào có thể bị tính hai lần.
-  So sánh theo **thay đổi** của tổng số giữa hai lần đếm, không so với số ghế trong DB.
-- Có người vào và có người ra trong cùng một khoảng thì tổng số không đổi. Lượt dọn định kỳ vẫn phải giữ để bắt trường hợp này.
+1. Thêm hàm đếm vào `shared/chatgpt/operations.ts`: trả `total` của `/users`, thiếu `total` thì trả "không rõ". Đi qua hàng chờ theo Team như mọi request khác. Mỗi Team lưu số đã biết để so lần sau.
+2. Tách lượt quét định kỳ (canh quyền, lời mời lạ, người lạ) khỏi công tắc dọn tự động (`van-de.md` §1).
+3. Chu kỳ đếm, chu kỳ quét định kỳ và ngưỡng "nhiều người lạ" để trong **Cài đặt**, không ghi cứng.
+4. Thử trước trên **1 Team** vài giờ, theo dõi 429 và Cloudflare. Ổn thì mới bật cho các Team khác.
+5. Các Team đếm **so le nhau**, không gọi cùng một lúc qua một proxy.
+6. Gặp 429 hoặc Cloudflare: **dừng đếm Team đó** một thời gian, không thử lại ngay. Việc đếm là phụ, không được lấy phần request của mời, gỡ, dọn.
+7. Bỏ qua Team đang có job chạy (đằng nào cũng đang quét), Team đang tạm dừng và Team có token hết hạn.
+8. Không ghi `audit_log` cho mỗi lần đếm. Chỉ ghi khi số đếm làm chạy một lượt quét.

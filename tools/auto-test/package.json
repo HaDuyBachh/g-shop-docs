@@ -1,0 +1,8 @@
+{
+  "name": "gpt-shop-auto-test",
+  "private": true,
+  "description": "Playwright test suites that screenshot each case and build a Testcase .xlsx",
+  "dependencies": {
+    "playwright": "1.66.0"
+  }
+}
