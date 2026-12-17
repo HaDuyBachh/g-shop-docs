@@ -152,7 +152,7 @@ Bản `.age` chỉ là file tạm khi gửi. Server chỉ giữ bản không mã
 - Tạo remote `gdrive` loại `drive`, `scope = drive.file`: rclone chỉ thấy file do chính nó tạo, không đụng tới file khác trong Drive.
 - Owner đăng nhập Google trên máy có trình duyệt (`rclone authorize "drive"`), rồi dán token vào `rclone.conf` trên server.
 - `rclone.conf` chỉ nằm trên server (quyền 600, gắn vào container chỉ đọc), không vào git, cất kèm `docker/.env`.
-- Token Google có thể hết hạn (ví dụ app OAuth ở chế độ "Testing" hết hạn sau 7 ngày). Khi đó đẩy lỗi và cảnh báo; Owner đăng nhập lại. Nên tự tạo OAuth client và chuyển app sang "In production".
+- Token Google có thể hết hạn (ví dụ app OAuth ở chế độ "Testing" hết hạn sau 7 ngày). Khi đó đẩy lỗi và cảnh báo; Owner đăng nhập lại. **Bắt buộc** tự tạo OAuth client và chuyển app sang "In production": client có sẵn của rclone ngừng chạy trong năm 2026 (xem 4.6).
 
 **Rủi ro phải biết:** token rclone trên server có quyền xóa file nó đã tạo. Kẻ chiếm được server có thể xóa bản trên Drive (Apps Script thì không xóa được).
 - File bị xóa vào Thùng rác của Drive, giữ 30 ngày, trừ khi bị xóa hẳn.
@@ -170,6 +170,63 @@ Bản `.age` chỉ là file tạm khi gửi. Server chỉ giữ bản không mã
 ### 4.5 Server test
 
 Dùng một cặp khóa thử do dev tạo (dữ liệu giả). Không dùng khóa này cho server thật.
+
+### 4.6 Kết nối Drive
+
+**Đã nối được (17/12)** bằng dự án Google Cloud mới `shop-backup-518013`:
+- App "Shop-Backup", In production.
+- Home page và privacy policy trỏ về server test.
+- Client loại Desktop, scope `drive.file`.
+- Remote rclone tên `gdrive`, thư mục `gdrive:gpt-shop-web`. File cấu hình ở `GPT-Shop-Web/rclone.conf` (quyền 600, ngoài mọi repo).
+
+Đã thử ở máy dev:
+- `lsf gdrive:` chỉ thấy thư mục do rclone tạo, đúng phạm vi `drive.file`.
+- `copy --immutable` với file trùng tên khác nội dung báo `immutable file modified` và không ghi đè.
+- `check --one-way` khớp sau khi tải lên.
+- Lỗi `No code returned by remote server` lần đầu: đăng nhập lại bằng cửa sổ ẩn danh qua `rclone config reconnect gdrive:` thì được.
+
+**Trước khi chạy thật:** client secret và token đã lộ trong chat ngày 17/12. Phải tạo client secret mới, tắt secret cũ, rồi chạy `rclone config reconnect gdrive:` để lấy token mới.
+
+Phần dưới là ghi chép lần thử ngày 16/12 (dự án cũ `gpt-shop-web`, bỏ vì có chữ GPT).
+
+**Đã làm:**
+- Dự án Google Cloud `gpt-shop-web`.
+- Branding đã điền: tên app "GPT-Shop-Web-Backup", email hỗ trợ. **Phải đổi tên app thành "Shop-Backup"**: không để chữ "GPT" ở bất cứ chỗ nào Google xem, tránh bị nghi lừa đảo.
+- Audience: External, Testing.
+- Đã cài `rclone` trong WSL. Cần cài `unzip` trước, nếu thiếu thì script cài báo lỗi.
+
+**Vướng:**
+1. **Không dùng được client có sẵn của rclone.** Khi chạy `rclone config`, rclone báo: *"rclone's shared Google Drive client_id is being retired and will stop working during 2026"*. Vậy bắt buộc phải tự tạo OAuth client.
+2. **Nút Publish app bị khóa** (Audience), chưa rõ vì sao. Để ở Testing thì token hết hạn sau 7 ngày, sao lưu tự ngừng.
+   - Lúc thử, dự án chưa có client, chưa khai báo quyền `drive.file`, chưa bật Drive API. Có thể làm đủ các bước này thì nút mở.
+   - Nếu Google đòi trang chủ và trang chính sách bảo mật: thêm tên miền (đang có trên Cloudflare) vào Authorized domains, xác minh tên miền bằng bản ghi TXT.
+   - Đã làm (17/12): trang `/` công khai khi chưa đăng nhập (đã đăng nhập thì vẫn sang `/dashboard`), trang `/privacy`, và `robots.txt` chỉ cho vào 2 trang này. Email liên hệ trên `/privacy` chỉ hiện khi đặt `PUBLIC_CONTACT_EMAIL`. Hai trang chỉ bằng tiếng Anh, dùng tên "Shop" và "Shop-Backup", không có chữ "GPT". Trên server test, nginx chỉ mở `/`, `/privacy`, `/_next/static/`.
+3. **Google Drive không có quyền "ghi mà không xóa".** Quyền `drive.file` gồm cả xóa, nhưng chỉ trên file rclone tạo. Cách giảm rủi ro:
+   - Code chỉ dùng `copy --immutable`, không bao giờ xóa.
+   - Server vẫn giữ bản cục bộ.
+   - Mỗi ngày đối chiếu DB với danh sách file trên Drive, file biến mất thì cảnh báo.
+   - `rclone.conf` để quyền 600, chỉ container `backup` đọc.
+
+**Làm tiếp, theo thứ tự:**
+1. APIs & Services → Library → bật **Google Drive API**.
+2. Google Auth Platform → Data access → thêm quyền `.../auth/drive.file` → Save.
+3. Clients → Create client → **Desktop app**, tên `rclone`. Lưu Client ID và secret ở chỗ riêng của Owner, không dán vào chat hay git.
+4. Audience → **Publish app → In production**. Vẫn khóa thì làm trang `/privacy` như ở mục 2 phần Vướng.
+5. Dùng một **Gmail riêng cho sao lưu**, không dùng Gmail gửi mail nhắc hạn.
+6. `rclone config` với các lựa chọn:
+   - remote tên `gdrive`, loại `drive`;
+   - điền client_id và client_secret vừa tạo;
+   - scope chọn `drive.file` (số 3);
+   - advanced chọn `n`, dùng trình duyệt chọn `y`, đăng nhập Gmail sao lưu.
+   - Google có thể báo "app chưa xác minh": bấm Advanced → Go to ….
+7. `rclone mkdir gdrive:gpt-shop-web`. Thư mục phải tạo bằng rclone, tạo tay trên web thì `drive.file` không thấy. Sau đó thử `copy`, `ls`, `about`.
+8. `cp ~/.config/rclone/rclone.conf` vào thư mục workspace, `chmod 600`. Không đưa vào git, không in nội dung ra.
+
+**Cách khác nếu Google rắc rối quá:** Backblaze B2.
+- Miễn phí 10GB, không cần app OAuth.
+- Tạo được khóa API chỉ có quyền đọc và ghi, **không có quyền xóa**.
+- rclone hỗ trợ sẵn, chỉ đổi remote. Có thể dùng song song với Drive.
+- Owner thấy phải đăng ký thêm tài khoản nên tạm chưa chọn.
 
 ## 5. Đã thử
 
@@ -203,7 +260,11 @@ Dùng một cặp khóa thử do dev tạo (dữ liệu giả). Không dùng kh�
 ## 8. Còn phải làm
 
 1. **Khóa của Owner** (mục 4.1, 4.2): trang `/settings/backup`, bảng `backup_keys`.
-2. **Đẩy lên Drive bằng rclone** (mục 4.3): thêm rclone vào image, tài khoản Google riêng, `rclone.conf` trên server, bảng `backup_uploads`.
+2. **Đẩy lên Drive bằng rclone** (mục 4.3): thêm rclone vào image, tài khoản Google riêng, `rclone.conf` trên server. **Đã nối Google xong** (mục 4.6), còn phần code.
+   - Đã thống nhất ghi lịch sử vào DB để đối chiếu:
+     - `backup_runs`: lúc bắt đầu, lúc kết thúc, tự động hay bấm tay, trạng thái, lỗi.
+     - `backup_files`: loại file, đường dẫn trên server, dung lượng, số dòng, sha256, đường dẫn và file id trên Drive, khóa đã dùng, lúc tải lên, lúc kiểm lại, trạng thái. Bảng này thay cho `backup_uploads`.
+   - `index.txt` vẫn giữ, và đẩy thêm một bản lên Drive.
 3. **Báo trên web:** nút "Sao lưu ngay" cho Owner; cảnh báo khi lỗi; cảnh báo đỏ khi quá 2 ngày không có bản thành công; cảnh báo khi Drive trên 80%.
    - Cách dễ nhất: `backup.sh` ghi kết quả mỗi lần chạy vào bảng `backup_runs`; backend đọc bảng đó.
    - Nút "Sao lưu ngay": backend thêm một dòng yêu cầu, dịch vụ `backup` xem mỗi phút.

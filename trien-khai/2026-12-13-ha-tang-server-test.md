@@ -30,6 +30,7 @@
 | 13/12 | Kiểm tra bằng Playwright trên tên miền thật | owner, admin, fakeseller03 đăng nhập được, `/teams` hiện 2 Team (0/25, 0/17), không có lỗi trang |
 | 15/12 | Deploy bản nhật ký dạng cây (migration 0023), xóa sạch DB | Sao lưu DB cũ vào `backups/before-wipe-2026-12-15.dump`, xóa volume `gpt-shop-test_pgdata`, chạy lại từ migration 0001, nạp lại 5 tài khoản test và 2 Team giả (`backups/keep-users-teams.sql`). Không còn khách, lượt bán, log cũ. Playwright: owner đăng nhập được, `/teams` có 2 Team, `/logs` không lỗi |
 | 15/12 | Thêm dịch vụ `backup` (image `gpt-shop-test-backup`) | Sao lưu mỗi ngày lúc 03:00 giờ Việt Nam vào `/opt/backup/gpt-shop-web/<DD-MM-YYYY>/` (bản DB, log từ 00:00 tới lúc lấy bản DB, log cả ngày hôm trước; `BACKUP_DIR` trong `.env` của server). Không mã hóa trên server (chốt 15/12), chỉ bản đẩy lên Drive mới mã hóa. Đã thử khôi phục vào DB `restore_check` rồi xóa: số dòng khớp DB gốc. Xem `2026-12-15-sao-luu-hang-ngay.md` |
+| 17/12 | Deploy bản mẫu email 2 phần (migration 0026) và 2 trang công khai `/`, `/privacy` cho Google OAuth | Không chép `compose.yml` lên: bản local để mặc định `MAIL_MODE=gmail`, server giữ `off`. nginx: `/`, `/privacy`, `/_next/static/` không cần mật khẩu devtest (`auth_basic off`), mọi đường dẫn khác vẫn 401. Phần proxy chung tách ra `/etc/nginx/snippets/gpt-shop-test-proxy.conf`. Bản nginx cũ: `/root/nginx-upcoming-devtesting.bak-20261217` |
 
 ## 4. Bản đang chạy trên server
 
@@ -42,7 +43,7 @@
 | File trên server | `.env` (công tắc + `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`), `docker/.env` (secret, quyền `600`), `docker/compose.yml`, `compose.fake.yml`, `compose.prod.yml`, `docker/postgres/init.sh`, `database/scripts/setup.sql`, `chatgpt-fake/seed/default.json`. Các thư mục `backend/`, `frontend/` để trống, chỉ để compose không báo thiếu |
 | Secret | Sinh mới trên server bằng `openssl rand -hex`, không ai in ra, không giống bản dev. Chỉ nằm trong `/opt/gpt-shop-test/docker/.env` |
 | `APP_ORIGIN` | `https://upcoming-devtesting.axionintellex.shop` |
-| Lớp mật khẩu nginx | Basic auth, user `devtest`, file `/etc/nginx/.htpasswd-devtest` (chặn cả trang, trừ `/.well-known/acme-challenge/` cho certbot). **Mật khẩu chỉ ghi ở `GPT-Shop-Web/README.md`** (không nằm trong git), không ghi vào repo này |
+| Lớp mật khẩu nginx | Basic auth, user `devtest`, file `/etc/nginx/.htpasswd-devtest` (chặn cả trang, trừ `/.well-known/acme-challenge/` cho certbot và, từ 17/12, `/`, `/privacy`, `/_next/static/`). **Mật khẩu chỉ ghi ở `GPT-Shop-Web/README.md`** (không nằm trong git), không ghi vào repo này |
 | nginx | `/etc/nginx/sites-available/upcoming-devtesting.axionintellex.shop` (certbot đã thêm phần HTTPS) |
 | gpt-fake | Mời, gỡ, hủy lời mời chờ 3–8 giây như ChatGPT thật (`WRITE_LATENCY_*`). Khách tự chấp nhận lời mời mới sau 30–60 giây (`AUTO_ACCEPT_*`). Cả hai trong `compose.fake.yml`. Kịch bản mẫu (khách `t1-khach..`, người lạ) vẫn nằm trong gpt-fake, nên khi bật dọn tự động thì hệ thống gỡ họ như người lạ; mỗi lần khởi động lại gpt-fake họ lại xuất hiện |
 | RAM lúc rảnh | Cả máy dùng ~770 MB / 1.9 GB, còn 1.2 GB. frontend ~150 MB, backend ~100 MB, chatgpt-fake ~45 MB, database ~45 MB. App cũ vẫn chạy |
