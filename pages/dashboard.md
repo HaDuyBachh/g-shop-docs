@@ -25,7 +25,6 @@
 
 ## Sẽ có
 
-- Cảnh báo khẩn cho Owner: sao lưu quá hạn
 - Cảnh báo kỹ thuật: token sắp hết hạn, proxy lỗi, Gmail mất kết nối
 - Số liệu nhanh: khách sắp hết hạn, lượt chưa kết toán của mình
 

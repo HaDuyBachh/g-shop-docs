@@ -102,7 +102,7 @@ Bản sao lưu chứa dữ liệu nhạy cảm **ở dạng đã mã hóa bằng
 - Đổi khóa này thì bản sao lưu cũ cần khóa cũ. Chưa có script đổi khóa mà không mất dữ liệu. Chưa định đổi (15/12).
 - Owner cất `TOKEN_ENCRYPTION_KEY` cùng khóa riêng sao lưu (mục 4), ở ít nhất 2 nơi.
 
-## 4. Khóa của Owner cho bản trên Drive (thiết kế, chưa làm)
+## 4. Khóa của Owner cho bản trên Drive (4.1, 4.2 xong 17/12)
 
 Mục tiêu: file trên Google Drive luôn mã hóa, chỉ Owner mở được. Người lấy được tài khoản Drive cũng không đọc được (xlsx sheet 9 dòng 7). Server chỉ giữ **khóa công khai** (để khóa), không bao giờ có **khóa riêng** (để mở).
 
@@ -128,7 +128,50 @@ Cách khác cho người rành kỹ thuật: tự chạy `age-keygen` rồi dán
 - File cũ trên Drive vẫn khóa bằng khóa cũ (server không sửa được file đã tải lên). Trang hiện danh sách khóa kèm khoảng ngày dùng, để Owner biết file nào cần khóa riêng nào. **Owner giữ mọi khóa riêng cũ.**
 - Tùy chọn **khóa dự phòng**: một file được khóa cho 2 khóa công khai cùng lúc. Mất một khóa riêng vẫn mở được bằng khóa còn lại.
 
-### 4.3 Đẩy lên Drive bằng rclone (dự định)
+**Đã làm (17/12):**
+
+- Migration `0027_backup_keys.sql`: cột `key_role` (`main` / `spare`), `public_key` (CHECK dạng `age1` + 58 ký tự),
+  `key_label`, `created_by`, `created_at`, `retired_by`, `retired_at`.
+  Chỉ mục duy nhất: mỗi loại chỉ một khóa đang dùng.
+- Backend module `backup`: kiểm tra checksum bech32 thật của khóa (gõ sai một ký tự là bị từ chối)
+  **trước** khi xét mã, để Owner không mất một lượt sai mã vì dán nhầm khóa.
+- Đổi khóa chạy trong transaction có `pg_advisory_xact_lock`, hai lần bấm cùng lúc không tạo 2 khóa đang dùng.
+- Khóa chính và dự phòng không được trùng nhau (`BACKUP_KEY_ALREADY_USED`).
+- Sai mã: ghi `BACKUP_KEY_CHANGE_FAILED`; 5 lần trong 15 phút thì khóa thao tác và cảnh báo đỏ.
+- File khóa tải về: dòng `#` ghi chú (gồm khóa công khai) rồi khóa riêng. `age -d -i <file>` đọc được thẳng,
+  đã thử giải mã file khóa bằng khóa công khai lưu trong DB.
+
+### 4.3 Đẩy lên Drive bằng rclone (xong 17/12)
+
+**Đã làm (17/12):**
+
+- Migration `0028_backup_runs_files.sql`: `backup_runs` (mỗi lần chạy) và `backup_files` (mỗi file), thay cho `backup_uploads`.
+- `backup.sh` ghi run và file vào DB. File cũ trên đĩa chưa có dòng (trước 0028) được tự thêm, nên cũng được đẩy lên.
+- Mỗi lần chạy có thêm `<ngày>/index-<giờ>.txt`: bản chụp `index.txt`, cũng được mã hóa và đẩy lên.
+- Mã hóa bằng khóa chính, cộng khóa dự phòng nếu có (`age -r chính -r dự phòng`). Không có khóa chính: không đẩy,
+  `upload_status = no_key`.
+- File `.age` nằm ở `BACKUP_DIR/.upload/` tới khi Drive có file cùng md5 thì mới xóa. Lý do: age mã hóa lần nào ra nội
+  dung cũng khác, nên lần thử lại phải gửi đúng file cũ, `--immutable` mới không báo trùng tên khác nội dung.
+- Sau khi đẩy: `rclone lsjson --hash` so md5 từng file, ghi `drive_path`, `drive_file_id`. File đã lên mà nay mất
+  (hoặc khác md5) thì ghi `drive_missing_at` và báo `WARNING`. Chưa tự đẩy lại file mất.
+- `rclone about`: ghi dung lượng đã dùng và tổng vào `backup_runs`.
+- Đẩy lỗi không làm hỏng lần sao lưu: file vẫn ở server. Lúc 3h thì thử lại 2 lần nữa, cách 15 phút. Lần sau đẩy bù.
+- Bật bằng `BACKUP_REMOTE` (trong `GPT-Shop-Web/.env`), mỗi máy một thư mục: dev `gdrive:gpt-shop-web/dev`,
+  server test `gdrive:gpt-shop-web/server-test`, server thật `gdrive:gpt-shop-web/production`. Hai máy dùng chung thư
+  mục sẽ đụng tên file.
+- `rclone.conf` ở `GPT-Shop-Web/rclone/` (`RCLONE_DIR`), gắn chỉ đọc. Mỗi lần đẩy chép ra thư mục tạm (rclone ghi lại
+  token mới vào file cấu hình), xong thì xóa.
+- Image `backup`: rclone 1.76.1 bản chính thức, ghim sha256; thêm `jq`, `ca-certificates`.
+- `./stack.sh backup-upload`: chỉ đẩy bù.
+- `restore.sh`: lần chạy đang dở trong bản dump được đánh dấu `failed` ở DB khôi phục.
+
+**Đã thử (17/12, máy dev, Drive thật):** chưa có khóa thì không đẩy gì. Thiếu chứng chỉ CA thì ghi `failed`, file
+`.age` vẫn giữ. Đẩy bù gửi lại đúng file cũ (md5 không đổi). 19/19 file lên, có file id. Tải cả thư mục từ Drive về,
+khóa chính và khóa dự phòng đều mở được, sha256 khớp. Khôi phục từ bản tải về: 5 bảng log, `users`, `teams` giống từng
+dòng với DB gốc. Lần sau chỉ đẩy file mới. Xóa một file trên Drive thì bị phát hiện. `BACKUP_REMOTE` trống thì
+ghi `off`; thiếu `rclone.conf` thì ghi `failed`.
+
+**Thiết kế ban đầu:**
 
 Dùng **rclone** (`rclone copy`) thay cho Apps Script. Chạy trong dịch vụ `backup`, ngay sau mỗi lần sao lưu:
 
@@ -177,7 +220,7 @@ Dùng một cặp khóa thử do dev tạo (dữ liệu giả). Không dùng kh�
 - App "Shop-Backup", In production.
 - Home page và privacy policy trỏ về server test.
 - Client loại Desktop, scope `drive.file`.
-- Remote rclone tên `gdrive`, thư mục `gdrive:gpt-shop-web`. File cấu hình ở `GPT-Shop-Web/rclone.conf` (quyền 600, ngoài mọi repo).
+- Remote rclone tên `gdrive`, thư mục `gdrive:gpt-shop-web`. File cấu hình ở `GPT-Shop-Web/rclone/rclone.conf` (quyền 600, ngoài mọi repo; trước 17/12 tối nằm ở `GPT-Shop-Web/rclone.conf`).
 
 Đã thử ở máy dev:
 - `lsf gdrive:` chỉ thấy thư mục do rclone tạo, đúng phạm vi `drive.file`.
@@ -259,14 +302,14 @@ Phần dưới là ghi chép lần thử ngày 16/12 (dự án cũ `gpt-shop-web
 
 ## 8. Còn phải làm
 
-1. **Khóa của Owner** (mục 4.1, 4.2): trang `/settings/backup`, bảng `backup_keys`.
-2. **Đẩy lên Drive bằng rclone** (mục 4.3): thêm rclone vào image, tài khoản Google riêng, `rclone.conf` trên server. **Đã nối Google xong** (mục 4.6), còn phần code.
+1. ~~**Khóa của Owner** (mục 4.1, 4.2)~~: xong 17/12.
+2. ~~**Đẩy lên Drive bằng rclone** (mục 4.3)~~: xong 17/12. Còn: `rclone.conf` và `BACKUP_REMOTE` trên server test (sau khi đổi client secret và token).
    - Đã thống nhất ghi lịch sử vào DB để đối chiếu:
      - `backup_runs`: lúc bắt đầu, lúc kết thúc, tự động hay bấm tay, trạng thái, lỗi.
      - `backup_files`: loại file, đường dẫn trên server, dung lượng, số dòng, sha256, đường dẫn và file id trên Drive, khóa đã dùng, lúc tải lên, lúc kiểm lại, trạng thái. Bảng này thay cho `backup_uploads`.
    - `index.txt` vẫn giữ, và đẩy thêm một bản lên Drive.
-3. **Báo trên web:** nút "Sao lưu ngay" cho Owner; cảnh báo khi lỗi; cảnh báo đỏ khi quá 2 ngày không có bản thành công; cảnh báo khi Drive trên 80%.
-   - Cách dễ nhất: `backup.sh` ghi kết quả mỗi lần chạy vào bảng `backup_runs`; backend đọc bảng đó.
-   - Nút "Sao lưu ngay": backend thêm một dòng yêu cầu, dịch vụ `backup` xem mỗi phút.
+3. ~~**Báo trên web**~~: xong 19/12 (migration 0029). Nút "Sao lưu ngay", lịch sử, 6 loại cảnh báo: `pages/settings.md`.
+   - Dịch vụ `backup` xem yêu cầu mỗi 10 giây, chờ DB sẵn sàng khi khởi động (tối đa 2 phút), và đánh dấu lỗi các lần chạy bị ngắt giữa chừng ("Interrupted before the end").
+   - File mất trên Drive chỉ được báo, chưa tự gửi lại.
 4. **Gộp theo tháng:** ngày mùng 1 gộp log cả tháng trước thành 1 file, để khi khôi phục không phải nạp hàng trăm file ngày. Chưa cần ngay: nạp từng file ngày vẫn nhanh.
-5. **Role DB riêng chỉ đọc** cho sao lưu (`pg_read_all_data`) thay cho `gptshop`, khi lên server thật.
+5. **Role DB riêng** cho sao lưu thay cho `gptshop`, khi lên server thật: đọc mọi bảng (`pg_read_all_data`), chỉ ghi `backup_runs`, `backup_files`.
