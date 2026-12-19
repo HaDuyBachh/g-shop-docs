@@ -41,7 +41,7 @@
   - Giới hạn thao tác (`/settings/limits`).
   - Bán hàng (`/settings/sales`): mốc sắp hết hạn, số lần đổi email.
   - Mẫu COPY NỘI DUNG (`/settings/copy-template`).
-  - Sao lưu (`/settings/backup`, chỉ Owner thấy): bản gần nhất, Google Drive, khóa chính.
+  - Sao lưu (`/settings/backup`, chỉ Owner thấy): bản gần nhất, Google Drive, khóa mã hóa.
 - Mỗi màn chỉ gửi các trường của nó (PATCH từng phần). Các trường còn lại không bị đổi.
 
 ## Sao lưu `/settings/backup`: tình trạng, lịch sử (2026-12-19)
@@ -50,17 +50,21 @@
 - **Sao lưu ngay:** backend ghi một dòng `requested` vào `backup_runs`; dịch vụ `backup` xem mỗi 10 giây rồi chạy.
   Đang có lần chạy thì nút tắt (API trả `BACKUP_ALREADY_RUNNING`); trang tự tải lại mỗi 3 giây. Quá 1 phút chưa nhận lệnh thì báo kiểm tra dịch vụ. Nhật ký `BACKUP_REQUESTED`.
 - **Lịch sử:** mọi lần chạy, mới nhất trước, trang ở `?page=`.
-- **Cảnh báo** (trang Tổng quan, Owner và Admin; backend kiểm mỗi phút): `backup_failed`, `backup_upload_failed`, `backup_overdue` (quá 2 ngày), `backup_drive_almost_full` (trên 80%), `backup_no_key`, `backup_files_missing`. Bấm "Đã xem" thì cùng một sự việc không báo lại (bảng `backup_alert_state`).
+- **Cảnh báo** (trang Tổng quan, Owner và Admin; backend kiểm mỗi phút): `backup_failed`, `backup_upload_failed`, `backup_overdue` (quá 2 ngày), `backup_drive_almost_full` (trên 80%), `backup_no_key` (đã gửi lên Drive nhưng chưa mã hóa), `backup_files_missing`, `backup_log_damaged` (file log ngày bị hỏng, nêu tên file). Bấm "Đã xem" thì cùng một sự việc không báo lại (bảng `backup_alert_state`).
 
 ## Khóa sao lưu `/settings/backup` (2026-12-17)
 
 - Chỉ Owner. Admin mở link thì về `/dashboard`.
-- Ba phần dưới: Khóa chính, Khóa dự phòng (không bắt buộc), Khóa cũ (khoảng ngày dùng).
+- **Khóa mã hóa:** mỗi lúc một khóa, không có khóa dự phòng (2026-12-19). Mỗi khóa một thư mục trên Drive
+  (`khoa-<số>-<ngày tạo>`); chưa có khóa thì `chua-ma-hoa`, file không mã hóa.
+- Lưu khóa mới thì hệ thống tự chạy sao lưu và gửi lại toàn bộ vào thư mục mới.
+- **Thư mục cũ trên Drive** (chỉ hiện khi có): "Xóa được" khi mọi file đã có ở thư mục của khóa đang dùng. Hệ thống
+  không tự xóa gì trên Drive.
 - Tạo khóa: trình duyệt tự tạo cặp khóa age, hiện khóa riêng một lần, bắt tải file
-  `khoa-sao-luu-chinh|du-phong-<ngày>.txt`, tích ô "đã cất 2 nơi", gõ lại 6 ký tự cuối.
+  `khoa-sao-luu-<ngày>.txt`, tích ô "đã cất 2 nơi", gõ lại 6 ký tự cuối.
   Server chỉ nhận khóa công khai.
 - "Dùng khóa có sẵn": dán khóa `age1...` tự tạo bằng `age-keygen`.
-- Đổi khóa, bỏ khóa dự phòng: cần mã Google Authenticator. Owner chưa bật thì trang báo và ẩn nút.
+- Đổi khóa: cần mã Google Authenticator. Owner chưa bật thì trang báo và ẩn nút.
   Tạm thời: khi `.env` có `TOTP_SETUP_REQUIRED=false` mà Owner chưa bật Google Authenticator thì không hỏi mã
   (nhật ký ghi `codeChecked: false`). Owner đã bật thì vẫn hỏi mã.
 - Sai mã 5 lần trong 15 phút thì khóa thao tác, cảnh báo đỏ `backup_key_change_locked`.

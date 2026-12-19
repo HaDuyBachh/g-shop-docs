@@ -63,6 +63,13 @@ docker save gpt-shop-test-frontend gpt-shop-test-backend gpt-shop-test-migrate g
     | gzip -1 | ssh -i <SSH_KEY> root@45.124.95.122 'gunzip | docker load'
 
 # 3. Nếu file compose đổi: scp docker/compose*.yml lên /opt/gpt-shop-test/docker/
+#    Giữ MAIL_MODE=off ở .env của server: mặc định trong compose.yml là gmail
+
+# 3b. Chỉ lần đầu có bản sao lưu dùng role riêng (19/12): chép file tạo role, thêm mật khẩu (lệnh không in ra)
+ssh -i <SSH_KEY> root@45.124.95.122 'mkdir -p /opt/gpt-shop-test/database/scripts'
+scp -i <SSH_KEY> database/scripts/backup-role.sql root@45.124.95.122:/opt/gpt-shop-test/database/scripts/
+ssh -i <SSH_KEY> root@45.124.95.122 'cd /opt/gpt-shop-test && grep -q "^BACKUP_DB_PASSWORD=." docker/.env \
+    || printf "\nBACKUP_DB_PASSWORD=%s\n" "$(openssl rand -hex 24)" >> docker/.env'
 
 # 4. Chạy lại trên server (migration tự chạy trước backend)
 ssh -i <SSH_KEY> root@45.124.95.122 'cd /opt/gpt-shop-test && docker compose up -d --no-build && docker image prune -f'
@@ -75,7 +82,8 @@ Khôi phục bản sao lưu vào DB mới trên server (server không có `stack
 ```bash
 cd /opt/gpt-shop-test
 PW=$(grep "^POSTGRES_ADMIN_PASSWORD=" docker/.env | cut -d= -f2-)
-docker compose run --rm -e PGUSER=postgres -e PGPASSWORD="$PW" backup restore.sh <tên DB mới> [/backups/<DD-MM-YYYY>/db-<giờ>.dump.xz]
+docker compose up -d --wait database
+docker compose run --rm --no-deps -e PGUSER=postgres -e PGPASSWORD="$PW" backup restore.sh <tên DB mới> [/backups/<DD-MM-YYYY>/db-<giờ>.dump.xz]
 ```
 
 Lệnh hay dùng trên server (trong `/opt/gpt-shop-test`):

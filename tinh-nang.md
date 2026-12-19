@@ -26,7 +26,7 @@ Ký hiệu: **Xong** · **Một phần** · **Chưa**.
 | 6 Email nhắc hạn | Xong | Cụm 5 đợt 1, 2: cài đặt, mẫu, quét 00:00, vòng gửi, hàng chờ `/email-reminders/queue`. 2026-12-16: gửi thật qua Gmail của shop (SMTP, mật khẩu ứng dụng, `MAIL_MODE=gmail`), kết nối và ngắt trên web, cảnh báo `gmail_lost`, email HTML đơn giản. Chi tiết `pages/email-reminders.md` | — |
 | 7 Dọn tự động | Xong | Cụm 1: xoay vòng từng Team, gỡ thật, "Dọn ngay", chế độ chỉ báo; công tắc ở trang Cài đặt (mặc định tắt) | — |
 | 8 Nhật ký | Một phần | 8.3 người lạ xong (cụm 1). 8.1, 8.5 phần ghi xong (hash chain, chặn sửa, che bí mật); `login_events` ghi đăng nhập. 8.4 #5 Lịch sử bán hàng `/history` xong (cụm 2 đợt 8). 8.2 xong ở cụm 4 (trừ email báo Owner, chờ Gmail). Cụm 5: `/logs` xem, lọc, truy vết, xuất Excel (8.1 phần xem, 8.4); mã kiểm tra hằng ngày, kiểm tra chuỗi, "Kiểm tra ngay", băng đỏ và cảnh báo `audit_tampered`, chi tiết job ChatGPT giữ 90 ngày, cảnh báo ổ đĩa (8.5). Chưa: gửi mã kiểm tra ra ngoài và email báo Owner (chờ sao lưu, Gmail) | — |
-| 9 Sao lưu | Một phần | Sao lưu 3h và khôi phục chạy (15/12). Khóa của Owner `/settings/backup` và đẩy lên Drive (`backup_runs`, `backup_files`) xong (17/12). Nút "Sao lưu ngay", lịch sử, cảnh báo trên web xong (19/12). Chưa: bật Drive trên server, gộp log theo tháng, role DB riêng | Server mới |
+| 9 Sao lưu | Một phần | Sao lưu 3h và khôi phục chạy (15/12). Khóa của Owner `/settings/backup` và đẩy lên Drive (`backup_runs`, `backup_files`) xong (17/12). Nút "Sao lưu ngay", lịch sử, cảnh báo trên web, gộp log theo tháng, role DB riêng, mỗi khóa một thư mục Drive và đổi khóa thì gửi lại từ đầu xong (19/12). Chưa: bật Drive trên server | Server mới |
 | 10 Phân quyền | Một phần | Kiểm tra vai trò ở backend cho route Team; menu theo vai trò | Từng module |
 
 ## 2. Thứ tự nên làm
@@ -439,7 +439,7 @@ Còn lại (làm cùng 8.4, 8.5, 9.1): trang xem / lọc / truy vết / xuất; 
 
 ### 4.11 Sao lưu và máy chủ (xlsx 9.1, 9.2, sheet 12)
 
-- Sao lưu toàn bộ DB lúc 3h sáng, nén (bản trên máy chủ không mã hóa, chốt 2026-12-15), mã hóa bằng khóa công khai khi đẩy lên Google Drive (Owner giữ khóa giải mã). Đẩy bằng rclone (dự định; chỉ copy, không xóa, không ghi đè). Owner bấm "Sao lưu ngay". Kiểm tra dung lượng và mã kiểm tra sau khi tải lên. Quá 2 ngày không có bản thành công thì cảnh báo đỏ. **Trạng thái (2026-12-15):** sao lưu hằng ngày lúc 3h và khôi phục đã chạy (dịch vụ `backup`, `trien-khai/2026-12-15-sao-luu-hang-ngay.md`). Khóa của Owner (`/settings/backup`, bảng `backup_keys`) và đẩy lên Drive bằng rclone xong 2026-12-17. Nút "Sao lưu ngay", lịch sử và cảnh báo trên web xong 2026-12-19.
+- Sao lưu toàn bộ DB lúc 3h sáng, nén (bản trên máy chủ không mã hóa, chốt 2026-12-15), mã hóa bằng khóa công khai khi đẩy lên Google Drive (Owner giữ khóa giải mã). Đẩy bằng rclone (dự định; chỉ copy, không xóa, không ghi đè). Owner bấm "Sao lưu ngay". Kiểm tra dung lượng và mã kiểm tra sau khi tải lên. Quá 2 ngày không có bản thành công thì cảnh báo đỏ. **Trạng thái (2026-12-15):** sao lưu hằng ngày lúc 3h và khôi phục đã chạy (dịch vụ `backup`, `trien-khai/2026-12-15-sao-luu-hang-ngay.md`). Khóa của Owner (`/settings/backup`, bảng `backup_keys`) và đẩy lên Drive bằng rclone xong 2026-12-17. Nút "Sao lưu ngay", lịch sử, cảnh báo trên web, gộp log theo tháng và role DB riêng xong 2026-12-19. Chỉ dùng một khóa; mỗi khóa một thư mục trên Drive, đổi khóa thì gửi lại toàn bộ vào thư mục mới (2026-12-19). Chưa có khóa thì gửi không mã hóa.
 - Không có nút khôi phục trên web. Khôi phục xong phải đối chiếu với ChatGPT rồi mới bật dọn tự động.
 - Hạ tầng còn thiếu: Caddy (HTTPS), ufw, 2 tên miền admin/seller, tài khoản dev riêng trên server. Xem `.standards/server.md` và `claude-docs/12-ha-tang-va-deploy.md` §6–8.
 - Chặn gọi API từ ngoài (chỉ nhận đúng tên miền, backend không public, cookie HttpOnly, route mặc định cần đăng nhập, kiểm tra Origin, giới hạn tốc độ): bắt buộc khi deploy web mới. Xem `.standards/server.md` §8 "Chặn gọi API từ ngoài" (ghi 2026-12-08).
@@ -454,7 +454,7 @@ Mỗi module mới phải tự kiểm tra ở backend, theo bảng 10.1. Điểm
 
 ### 4.13 Tổng quan (`/dashboard`)
 
-Đã có (cụm 1): danh sách cảnh báo leo quyền, gỡ leo quyền thất bại, mất quyền owner, bị chặn, người lạ, lệch số chỗ. Cụm 5 thêm: nhật ký bị can thiệp (`audit_tampered`), ổ đĩa sắp đầy (`disk_almost_full`). Sao lưu (19/12): lỗi, chưa gửi Drive, quá 2 ngày, Drive trên 80%, chưa có khóa, mất file. Còn lại (theo sheet): token sắp hết hạn, proxy lỗi/bị chặn, Gmail mất kết nối, thiết bị mới.
+Đã có (cụm 1): danh sách cảnh báo leo quyền, gỡ leo quyền thất bại, mất quyền owner, bị chặn, người lạ, lệch số chỗ. Cụm 5 thêm: nhật ký bị can thiệp (`audit_tampered`), ổ đĩa sắp đầy (`disk_almost_full`). Sao lưu (19/12): lỗi, chưa gửi Drive, quá 2 ngày, Drive trên 80%, chưa có khóa, mất file, file log ngày bị hỏng. Cũng đã có: proxy lỗi, ChatGPT chặn proxy, Gmail mất kết nối, thiết bị mới. Còn lại (theo sheet): token sắp hết hạn.
 
 ## 5. Bảng DB còn thiếu
 

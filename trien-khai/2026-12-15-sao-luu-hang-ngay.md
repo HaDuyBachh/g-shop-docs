@@ -1,7 +1,7 @@
 # Sao lưu DB hằng ngày lúc 3h sáng (2026-12-15)
 
 > Yêu cầu gốc: `claude-docs/11-yeu-cau-moi.md` §9, `tinh-nang.md` §4.11, xlsx sheet 9. File này ghi cách đã làm, thiết kế khóa của Owner và phần còn thiếu.
-> Code: repo `docker/`: `backup.Dockerfile`, `backup/backup.sh`, `backup/restore.sh`, dịch vụ `backup` trong `compose.yml`, lệnh `./stack.sh backup|restore`.
+> Code: repo `docker/`: `backup.Dockerfile`, `backup/backup.sh`, `backup/month-logs.sh`, `backup/upload.sh`, `backup/restore.sh`, dịch vụ `backup` trong `compose.yml`, lệnh `./stack.sh backup|restore`.
 
 ## 1. Cách chia bản sao lưu
 
@@ -11,6 +11,7 @@ Chỉ có log là lớn dần theo thời gian, nên chia làm 2 phần:
 |---|---|---|
 | Bản DB | Mọi bảng, **trừ dữ liệu** của 5 bảng log (cấu trúc của chúng vẫn có) | Lấy toàn bộ |
 | Log theo ngày | Dòng của 5 bảng log tạo trong một ngày (giờ Việt Nam, 00:00 → 00:00) | Mỗi ngày đã qua một file |
+| Log theo tháng (19/12) | Gộp từ các file log ngày của một tháng đã hết | Mỗi tháng đã qua một file |
 | Log từ 00:00 tới lúc lấy bản DB | Dòng log của ngày chạy, từ 00:00 tới ngay sau bản DB | Một file, chỉ dùng khi khôi phục đúng bản DB đó |
 
 Mỗi lần chạy tạo một thư mục theo ngày chạy (chốt 15/12). Trên server: `/opt/backup/gpt-shop-web/`; máy dev: `GPT-Shop-Web/backups/` (đổi bằng `BACKUP_DIR`).
@@ -25,9 +26,11 @@ gpt-shop-web/
     db-03h00m00.dump.xz
     partial-log-03h00m00.sql.xz
     log-16-12-2026.sql.xz
-  index.txt                        mỗi file một dòng: thời điểm, loại (db, partial, log), số dòng, kích thước, sha256
+  index.txt                        mỗi file một dòng: thời điểm, loại (db, partial, log, month), số dòng, kích thước, sha256
 ```
 
+- `month-log-<MM-YYYY>.sql.xz`: log cả tháng, nằm trong thư mục của lần chạy đầu tiên sau khi tháng đó hết
+  (thường là `01-<tháng sau>`). File log ngày vẫn giữ nguyên.
 - Thư mục ngày D chứa log cả ngày D-1, vì lúc 3h ngày D thì ngày D-1 mới hết.
 - Ngày bị lỡ thì file log bù nằm trong thư mục của lần chạy bù.
 - Chạy tay trong ngày thì thêm một cặp `db-<giờ>` + `partial-log-<giờ>` vào thư mục hôm đó.
@@ -63,6 +66,15 @@ Các bảng bị sửa thì nằm trong bản DB, dù có tên giống log:
   - Chỉ bản đẩy lên Google Drive mới được mã hóa (mục 4).
 - **Chủ file:** `BACKUP_UID`/`BACKUP_GID`. Server để trống, file thuộc root. Máy dev đặt user của mình trong `GPT-Shop-Web/.env` để đọc được file.
 - **Lỗi:** thử lại 3 lần, cách nhau 15 phút. Vẫn lỗi thì chờ 3h hôm sau, ngày nào thiếu thì lần sau tự lấy bù.
+- **Gộp tháng (19/12, migration 0030):** mỗi lần chạy, tháng nào đã hết mà chưa có `month-log` thì gộp từ các file ngày.
+  Một file ngày bị hỏng thì không tạo file tháng, lần chạy sau thử lại. Tên file hỏng ghi ở `backup_runs.damaged_files`,
+  web cảnh báo `backup_log_damaged`.
+- **Role DB riêng `gptshop_backup` (19/12):** đọc mọi bảng (`pg_read_all_data`), chỉ thêm và sửa được `backup_runs`,
+  `backup_files`. Tạo bởi `database/scripts/backup-role.sql`, dịch vụ `backup-role` chạy file này sau `migrate` ở mỗi
+  lần `up`. Mật khẩu: `BACKUP_DB_PASSWORD` trong `docker/.env`. Khôi phục vẫn dùng superuser `postgres`.
+- **Lỗi giữa chừng (sửa 19/12):** file chỉ được đổi từ `.tmp` sang tên thật khi `pg_dump`/`psql` và `xz` đều xong.
+  Trước đó, `pg_dump` lỗi vẫn để lại file mang tên thật nhưng rỗng hoặc thiếu. Ở máy dev có 2 file như vậy, 32 byte:
+  `16-12-2026/db-07h06m40.dump.xz`, `17-12-2026/db-17h59m03.dump.xz`. Không khôi phục từ 2 file này.
 - **Chạy tay:** `./stack.sh backup`. Hai lần chạy không bao giờ chồng nhau (khóa `flock`).
 - Server giữ mọi bản, không tự xóa.
 
@@ -74,7 +86,8 @@ Các bảng bị sửa thì nằm trong bản DB, dù có tên giống log:
 - Lỗi giữa chừng thì tự xóa DB dở, chạy lại được ngay.
 - Thứ tự nạp:
   1. Bản DB, mặc định là bản mới nhất.
-  2. Mọi file log cả ngày trước ngày của bản DB, từ cũ đến mới.
+  2. Log trước ngày của bản DB, từ cũ đến mới. Tháng trước tháng của bản DB: dùng file `month-log`, không có thì dùng
+     các file ngày. Cùng tháng với bản DB: luôn dùng file ngày.
   3. File `partial-log` cùng giờ với bản DB.
 - Log được nạp khi tắt trigger (`session_replication_role=replica`, cần superuser), nên `audit_log` giữ nguyên hash đã lưu.
 - Báo `WARNING` khi:
@@ -90,6 +103,17 @@ Sau khi khôi phục:
 1. So số dòng với `index.txt`.
 2. Chạy kiểm tra chuỗi nhật ký.
 3. Đối chiếu từng Team với ChatGPT (khách thêm sau lúc sao lưu chưa có trong DB), rồi mới bật dọn tự động.
+
+Dùng DB khôi phục thay cho `gpt_shop` (mất server hoặc DB hỏng). Đã thử 19/12:
+
+1. Dừng mọi dịch vụ đang nối vào DB: `backend`, `frontend`, `backup`.
+2. Bằng superuser `postgres`, đang nối vào DB `postgres`: đổi tên `gpt_shop` cũ (nếu có) thành tên khác, rồi đổi tên DB
+   khôi phục thành `gpt_shop` (`ALTER DATABASE … RENAME TO …`). Chưa xóa DB cũ.
+3. Chạy lại `up`: `migrate` và `backup-role` tự chạy.
+4. Nếu đang dùng khóa mã hóa: **đặt khóa mới** ở Cài đặt → Sao lưu. Bản DB không ghi các file của chính lần sao lưu đó
+   là đã gửi, nên chúng được mã hóa lại và khác file cùng tên trên Drive. rclone không ghi đè (`--immutable`), nên mọi lần
+   gửi sau đó đều lỗi `rclone copy failed`. Khóa mới có thư mục mới, gửi lại từ đầu là hết lỗi. Chưa có khóa thì bỏ qua
+   bước này.
 
 ### Khóa phải cất riêng: `TOKEN_ENCRYPTION_KEY`
 
@@ -121,22 +145,34 @@ Cách khác cho người rành kỹ thuật: tự chạy `age-keygen` rồi dán
 
 ### 4.2 Lưu và đổi khóa
 
-- Bảng `backup_keys`: `id`, `public_key`, `label`, `created_by`, `created_at`, `retired_at`. Mỗi lúc chỉ một khóa đang dùng; khóa cũ chỉ đánh dấu ngưng, không xóa.
+**Một khóa, mỗi khóa một thư mục trên Drive** (Owner chốt 19/12, migration 0032; bỏ khóa dự phòng):
+
+```
+gdrive:gpt-shop-web/<máy>/
+  chua-ma-hoa/16-12-2026/…          lúc chưa có khóa, file không mã hóa
+  khoa-21-19-12-2026/16-12-2026/…   khoa-<số thứ tự>-<ngày tạo>: mọi file, mã hóa bằng khóa đó
+```
+
+- Mỗi lúc chỉ một khóa đang dùng (`backup_keys_one_in_use`). Khóa cũ chỉ đánh dấu ngưng, không xóa.
+- **Đặt hoặc đổi khóa thì gửi lại toàn bộ từ đầu** vào thư mục của khóa mới, gồm mọi log ngày, log tháng và bản DB cũ.
+  Backend tự yêu cầu một lần chạy ngay sau khi lưu khóa. Gửi lại được vì server giữ mọi bản không mã hóa.
+- Vì vậy thư mục của khóa đang dùng luôn đủ để khôi phục, chỉ cần một khóa riêng.
+- Thư mục cũ: hệ thống không xóa. Trang `/settings/backup` ghi "Xóa được" khi mọi file đã có ở thư mục mới, "Chưa xóa
+  được" khi còn file chưa gửi, bị mất trên Drive, hoặc đã mất ở server nên không gửi lại được. Owner tự xóa trên Drive,
+  và giữ khóa riêng cũ tới lúc đó.
+- Đổi khóa tốn thêm dung lượng: Drive giữ cả thư mục cũ lẫn mới, server cần chỗ tạm cho bản `.age` tới khi gửi xong.
 - Đổi khóa: chỉ Owner, phải nhập mã Google Authenticator.
-  - Ghi nhật ký `BACKUP_KEY_CHANGED`, cảnh báo Owner trên web (và email khi có Gmail).
+  - Ghi nhật ký `BACKUP_KEY_CHANGED`, cảnh báo Owner trên web.
   - Người chỉ vào được web bằng tài khoản Admin không thể thay khóa để tự đọc bản trên Drive.
-- File cũ trên Drive vẫn khóa bằng khóa cũ (server không sửa được file đã tải lên). Trang hiện danh sách khóa kèm khoảng ngày dùng, để Owner biết file nào cần khóa riêng nào. **Owner giữ mọi khóa riêng cũ.**
-- Tùy chọn **khóa dự phòng**: một file được khóa cho 2 khóa công khai cùng lúc. Mất một khóa riêng vẫn mở được bằng khóa còn lại.
 
 **Đã làm (17/12):**
 
-- Migration `0027_backup_keys.sql`: cột `key_role` (`main` / `spare`), `public_key` (CHECK dạng `age1` + 58 ký tự),
+- Migration `0027_backup_keys.sql`: `public_key` (CHECK dạng `age1` + 58 ký tự),
   `key_label`, `created_by`, `created_at`, `retired_by`, `retired_at`.
-  Chỉ mục duy nhất: mỗi loại chỉ một khóa đang dùng.
 - Backend module `backup`: kiểm tra checksum bech32 thật của khóa (gõ sai một ký tự là bị từ chối)
   **trước** khi xét mã, để Owner không mất một lượt sai mã vì dán nhầm khóa.
 - Đổi khóa chạy trong transaction có `pg_advisory_xact_lock`, hai lần bấm cùng lúc không tạo 2 khóa đang dùng.
-- Khóa chính và dự phòng không được trùng nhau (`BACKUP_KEY_ALREADY_USED`).
+- Khóa mới không được trùng khóa đang dùng (`BACKUP_KEY_ALREADY_USED`).
 - Sai mã: ghi `BACKUP_KEY_CHANGE_FAILED`; 5 lần trong 15 phút thì khóa thao tác và cảnh báo đỏ.
 - File khóa tải về: dòng `#` ghi chú (gồm khóa công khai) rồi khóa riêng. `age -d -i <file>` đọc được thẳng,
   đã thử giải mã file khóa bằng khóa công khai lưu trong DB.
@@ -145,12 +181,16 @@ Cách khác cho người rành kỹ thuật: tự chạy `age-keygen` rồi dán
 
 **Đã làm (17/12):**
 
-- Migration `0028_backup_runs_files.sql`: `backup_runs` (mỗi lần chạy) và `backup_files` (mỗi file), thay cho `backup_uploads`.
+- Migration `0028_backup_runs_files.sql`: `backup_runs` (mỗi lần chạy) và `backup_files` (mỗi file, kèm khóa và thư mục Drive), thay cho `backup_uploads`.
 - `backup.sh` ghi run và file vào DB. File cũ trên đĩa chưa có dòng (trước 0028) được tự thêm, nên cũng được đẩy lên.
 - Mỗi lần chạy có thêm `<ngày>/index-<giờ>.txt`: bản chụp `index.txt`, cũng được mã hóa và đẩy lên.
-- Mã hóa bằng khóa chính, cộng khóa dự phòng nếu có (`age -r chính -r dự phòng`). Không có khóa chính: không đẩy,
-  `upload_status = no_key`.
-- File `.age` nằm ở `BACKUP_DIR/.upload/` tới khi Drive có file cùng md5 thì mới xóa. Lý do: age mã hóa lần nào ra nội
+- Mã hóa bằng khóa đang dùng, gửi vào thư mục của khóa đó (mục 4.2).
+- **Chưa có khóa thì vẫn đẩy, file không mã hóa** (Owner chốt 19/12, migration 0031; trước đó là không đẩy gì).
+  - Tên file trên Drive không có `.age`, `key_id` trống, thư mục `chua-ma-hoa`, `upload_status = no_key`. Web báo "Đã gửi, chưa mã hóa".
+  - Có khóa rồi thì mọi file được mã hóa và gửi lại. Bản không mã hóa vẫn nằm ở `chua-ma-hoa` tới khi Owner tự xóa.
+  - Ai vào được tài khoản Drive thì đọc được các file này. Token Team, proxy, Gmail trong đó vẫn mã hóa bằng
+    `TOKEN_ENCRYPTION_KEY`, nhưng email khách và sổ bán hàng thì đọc được.
+- File `.age` nằm ở `BACKUP_DIR/.upload/<thư mục Drive>/` tới khi Drive có file cùng md5 thì mới xóa. Lý do: age mã hóa lần nào ra nội
   dung cũng khác, nên lần thử lại phải gửi đúng file cũ, `--immutable` mới không báo trùng tên khác nội dung.
 - Sau khi đẩy: `rclone lsjson --hash` so md5 từng file, ghi `drive_path`, `drive_file_id`. File đã lên mà nay mất
   (hoặc khác md5) thì ghi `drive_missing_at` và báo `WARNING`. Chưa tự đẩy lại file mất.
@@ -171,11 +211,11 @@ khóa chính và khóa dự phòng đều mở được, sha256 khớp. Khôi ph
 dòng với DB gốc. Lần sau chỉ đẩy file mới. Xóa một file trên Drive thì bị phát hiện. `BACKUP_REMOTE` trống thì
 ghi `off`; thiếu `rclone.conf` thì ghi `failed`.
 
-**Thiết kế ban đầu:**
+**Thiết kế ban đầu** (ghi chép cũ, phần nào khác ở trên thì theo phần trên):
 
 Dùng **rclone** (`rclone copy`) thay cho Apps Script. Chạy trong dịch vụ `backup`, ngay sau mỗi lần sao lưu:
 
-1. Đọc khóa công khai đang dùng từ `backup_keys`. **Chưa có khóa thì không đẩy gì**, cảnh báo đỏ "Chưa có khóa sao lưu: bản sao lưu chưa lên Drive". Không bao giờ đẩy file chưa mã hóa.
+1. Đọc khóa công khai đang dùng từ `backup_keys`. Chưa có khóa thì không đẩy gì (đã đổi 19/12: vẫn đẩy, không mã hóa).
 2. Với mỗi file chưa đẩy (theo bảng `backup_uploads`), mã hóa vào thư mục tạm: `age -r <khóa công khai> < file > file.age`. Giữ cấu trúc thư mục `DD-MM-YYYY/`.
 3. Đẩy thư mục tạm lên: `rclone copy --immutable <thư mục tạm> gdrive:gpt-shop-web`.
    - `copy`, không bao giờ dùng `sync` hay `delete`: file đã có trên Drive không bị xóa.
@@ -204,8 +244,8 @@ Bản `.age` chỉ là file tạm khi gửi. Server chỉ giữ bản không mã
 
 ### 4.4 Khôi phục từ Drive
 
-1. Owner tải thư mục ngày cần dùng và các thư mục trước đó, giữ nguyên tên.
-2. Chép lên máy chủ, vào `BACKUP_DIR`.
+1. Owner tải thư mục của khóa đang dùng (`khoa-…`), giữ nguyên tên các thư mục ngày bên trong. Không trộn file của hai khóa.
+2. Chép lên máy chủ, đặt `BACKUP_DIR` là thư mục vừa tải (bên trong là các thư mục `DD-MM-YYYY`).
 3. Chạy `./stack.sh restore <tên DB> --key <file khóa riêng>`. Khóa riêng chỉ cần lúc chạy lệnh, xong thì xóa khỏi máy chủ.
 
 Đã thử (15/12): mã hóa cả bộ file như bản trên Drive rồi khôi phục bằng `--key`; DB khôi phục giống hệt DB gốc. Thiếu `--key` thì báo lỗi rõ và không để lại DB.
@@ -287,6 +327,27 @@ Phần dưới là ghi chép lần thử ngày 16/12 (dự án cũ `gpt-shop-web
 - Hẹn giờ chạy đúng một lần, đúng giây 00. Sai mật khẩu DB thì báo lỗi.
 - 1 triệu dòng `access_log` (318 MB trong DB, dữ liệu ngẫu nhiên nên khó nén hơn thật): sao lưu khoảng 70 giây, nén còn 38 MB, khôi phục khoảng 14 giây.
 
+Đợt 4 (19/12), trên bản sao DB dev, log trải 80 ngày từ tháng 10 tới tháng 12:
+
+- Gộp tháng 10 và 11 đúng một lần, lần chạy sau không gộp lại. Đẩy lên thư mục giả làm Drive đủ mọi loại file.
+- Khôi phục bản mới nhất theo 3 cách (có cả file tháng và file ngày, chỉ có file tháng, chỉ có file ngày): 5 bảng log,
+  `users`, `sales`, `members` giống từng dòng với DB gốc. Có file tháng thì chỉ nạp 20 file thay cho 79.
+- Bản DB ngày 15/11: tháng 10 lấy từ file tháng, 1–14/11 từ file ngày, không lẫn log từ 15/11 trở đi.
+- Một file ngày bị cắt cụt: không tạo file tháng, sao lưu vẫn xong. Trả lại file đúng thì lần sau tự gộp.
+- `pg_dump` lỗi: run ghi `failed`, không có file mang tên thật, file `.tmp` được dọn ở lần sau.
+- `gptshop_backup` bị từ chối khi xóa `users`, `sales`, `audit_log`, `backup_runs`, sửa `backup_keys`, tạo bảng,
+  tắt trigger.
+- Máy dev: `./stack.sh backup` và `./stack.sh restore` chạy đúng với role mới.
+
+Một khóa, mỗi khóa một thư mục (19/12), trên DB thử và thư mục giả làm Drive:
+
+- Chưa có khóa → khóa A → khóa B: mỗi lần gửi lại đủ mọi file vào thư mục mới. Giải mã bằng khóa B ra đúng file gốc.
+- Mất một file ở server khi đổi khóa: gửi các file còn lại, báo `WARNING`. Trả file về thì lần sau gửi bù.
+- Đang gửi dở rồi bị ngắt, hoặc đổi khóa đúng lúc đang gửi: lần chạy kết thúc với đủ file ở thư mục của khóa mới nhất.
+- Khôi phục từ một thư mục khóa tải về: `audit_log`, `access_log` đủ dòng.
+- Migration lỗi: dịch vụ `backup` vẫn khởi động, bản trên server vẫn được tạo.
+- Drive thật, máy dev: xem mục 7.
+
 ## 6. Dung lượng ước lượng
 
 - Hệ thống cũ (đọc DB cũ 15/12): DB 230 MB, gần hết là bảng `logs`. Tháng nhiều nhất khoảng 42 MB, các tháng gần đây 3–16 MB.
@@ -299,6 +360,7 @@ Phần dưới là ghi chép lần thử ngày 16/12 (dự án cũ `gpt-shop-web
 |---|---|---|
 | 15/12 | Máy dev | Bộ test ở mục 5 |
 | 15/12 | Server test | Dịch vụ `backup` chạy, file ở `/opt/backup/gpt-shop-web/` (`BACKUP_DIR` trong `.env` của server). Đã chạy tay một lần (có `partial-log`), khôi phục thử khớp DB gốc. Lần chạy lúc 3h ngày 16/12 sẽ tạo thư mục `16-12-2026/` có file log cả ngày đầu tiên (15/12) |
+| 19/12 | Máy dev, Drive thật | Chưa khóa: 42 file vào `chua-ma-hoa`. Đặt khóa trên web: tự chạy, 45 file gửi lại vào thư mục của khóa trong khoảng 50 giây. Tải thư mục khóa từ Drive về khôi phục: số dòng `audit_log`, `access_log`, `users`, `members`, `sales` khớp DB gốc |
 
 ## 8. Còn phải làm
 
@@ -308,8 +370,9 @@ Phần dưới là ghi chép lần thử ngày 16/12 (dự án cũ `gpt-shop-web
      - `backup_runs`: lúc bắt đầu, lúc kết thúc, tự động hay bấm tay, trạng thái, lỗi.
      - `backup_files`: loại file, đường dẫn trên server, dung lượng, số dòng, sha256, đường dẫn và file id trên Drive, khóa đã dùng, lúc tải lên, lúc kiểm lại, trạng thái. Bảng này thay cho `backup_uploads`.
    - `index.txt` vẫn giữ, và đẩy thêm một bản lên Drive.
-3. ~~**Báo trên web**~~: xong 19/12 (migration 0029). Nút "Sao lưu ngay", lịch sử, 6 loại cảnh báo: `pages/settings.md`.
+3. ~~**Báo trên web**~~: xong 19/12 (migration 0029). Nút "Sao lưu ngay", lịch sử, 7 loại cảnh báo: `pages/settings.md`.
    - Dịch vụ `backup` xem yêu cầu mỗi 10 giây, chờ DB sẵn sàng khi khởi động (tối đa 2 phút), và đánh dấu lỗi các lần chạy bị ngắt giữa chừng ("Interrupted before the end").
-   - File mất trên Drive chỉ được báo, chưa tự gửi lại.
-4. **Gộp theo tháng:** ngày mùng 1 gộp log cả tháng trước thành 1 file, để khi khôi phục không phải nạp hàng trăm file ngày. Chưa cần ngay: nạp từng file ngày vẫn nhanh.
-5. **Role DB riêng** cho sao lưu thay cho `gptshop`, khi lên server thật: đọc mọi bảng (`pg_read_all_data`), chỉ ghi `backup_runs`, `backup_files`.
+   - File mất trên Drive chỉ được báo, chưa tự gửi lại (đổi khóa thì gửi lại toàn bộ).
+4. ~~**Gộp theo tháng**~~: xong 19/12 (mục 2, 3).
+5. ~~**Role DB riêng**~~: xong 19/12 (mục 2). Server test chưa có. Server không có `stack.sh`, các bước ở
+   `2026-12-13-ha-tang-server-test.md` mục 5.
